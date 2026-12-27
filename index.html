@@ -1,0 +1,36 @@
+<!doctype html><html><head><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,user-scalable=no"><title>Liberty Rush</title>
+<style>
+body{margin:0;overflow:hidden;color:#fff;font:bold 14px system-ui;touch-action:none;user-select:none;-webkit-user-select:none}
+canvas{display:block;touch-action:none}
+button,input,select{font:inherit;border:0;border-radius:10px;padding:9px 13px;background:#1b1430cc;color:#fff}
+#menu{position:fixed;inset:0;background:linear-gradient(#0000 45%,#1b1140 75%);display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding-bottom:12px;gap:6px;z-index:5}#menu h1{margin:0}.m .b,.m #joy,.m #aim,.m #map,.m #q{display:none}
+#hud{position:fixed;top:8px;left:8px;text-shadow:0 1px 3px #000;white-space:pre;pointer-events:none}
+#map{position:fixed;top:8px;right:8px;background:#0008;border-radius:50%}
+#q{position:fixed;top:8px;left:45%}
+#aim{position:fixed;left:50%;top:50%;font-size:24px;transform:translate(-50%,-50%);pointer-events:none}
+.b{position:fixed;width:60px;height:60px;border-radius:50%;padding:0;touch-action:none}
+#joy{position:fixed;left:25px;bottom:25px;width:120px;height:120px;border-radius:50%;background:#fff3;touch-action:none}
+#knob{position:absolute;left:35px;top:35px;width:50px;height:50px;border-radius:50%;background:#fffc;pointer-events:none}
+</style></head><body>
+<div id=hud></div><canvas id=map width=100 height=100></canvas><div id=aim>+</div>
+<select id=q><option>Low<option selected>Medium<option>Ultra</select>
+<div id=joy><div id=knob></div></div>
+<button class=b id=fire style="right:15px;bottom:45px">FIRE</button>
+<button class=b id=car style="right:85px;bottom:15px">RIDE</button>
+<button class=b id=gun style="right:15px;bottom:115px">GUN</button>
+<button class=b id=buy style="right:85px;bottom:85px">BUY</button>
+<button class=b id=up style="right:155px;bottom:85px">▲</button>
+<button class=b id=dn style="right:155px;bottom:15px">▼</button>
+<button class=b id=horn style="right:155px;bottom:155px">HORN</button>
+<button class=b id=radio style="right:85px;bottom:155px">♫</button>
+<div id=menu><h1>LIBERTY RUSH</h1><label>Skin <select id=skin></select></label><input id=name placeholder="Your name" maxlength=10><input id=code placeholder="Room code" maxlength=12><div><button id=host>Host</button> <button id=join>Join</button> <button id=solo>Play solo</button></div><div id=msg></div></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="core.js?v=4"></script>
+<script src="city.js?v=4"></script>
+<script src="skins.js?v=4"></script>
+<script src="cars.js?v=4"></script>
+<script src="planes.js?v=4"></script>
+<script src="game.js?v=4"></script>
+<script src="extras.js?v=4"></script>
+</body></html>
