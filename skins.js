@@ -12,7 +12,11 @@ Suit:['#1b2236','#141927','#2a1a10'],
 Pilot:['#5a6b3a','#3d4a29','#1d140f'],
 Hero:['#c3152b','#1f3fae','#0d0d0d'],
 Gold:['#d9a521','#111111','#f2c14e'],
-Osama:['#d6c5a3','#4b6240','#242016']
+Osama:['#d6c5a3','#4b6240','#242016'],
+Racer:['#171b24','#e33b27','#101114'],
+Police:['#172a45','#172a45','#111318'],
+Winter:['#e7edf2','#41556b','#242a31'],
+NYC:['#9b5b32','#202b38','#17130f']
 };
 
 function prop(skin,o){
@@ -51,6 +55,73 @@ prop('Osama',Cy(.19,.19,.08,16,headwear,0,1.87,0,man));
 prop('Osama',B(.22,.12,.12,beard,0,1.36,.12,man));
 prop('Osama',mesh(new THREE.SphereGeometry(.12,12,10),beard,0,1.48,.13,man));
 prop('Osama',B(.4,.65,.24,robe,0,.9,0,man));
+}
+
+// Extra layered outfit details. Each outfit is one lightweight group so it
+// follows the player and is also cloned correctly for multiplayer friends.
+function outfit(name,build){
+ const g=new THREE.Group();g.userData.skin=name;g.visible=false;man.add(g);build(g);g.traverse(o=>{o.castShadow=true});return g
+}
+{
+ const trim=M('#d9dce2',.55),black=M('#101318',.7),red2=M('#d83225',.5),blue=M('#244c78',.6),gold2=M('#e4b94f',.35,.65),white2=M('#f4f1e9',.65),navy=M('#15243a',.65),orange=M('#ff6b2c',.45),glass2=M('#75c9e8',.2,.4);
+ // Street: hoodie seams, pocket, drawstrings and sneakers.
+ outfit('Street',g=>{
+  B(.39,.18,.035,black,0,1.02,.135,g);
+  B(.13,.12,.025,trim,0,1.32,.14,g);
+  for(const x of[-.09,.09])Cy(.012,.012,.16,6,trim,x,1.42,.145,g);
+  B(.18,.08,.31,black,0,.12,.04,g);
+ });
+ // Suit: crisp lapels, tie pin and polished shoes.
+ outfit('Suit',g=>{
+  for(const x of[-1,1]){const p=B(.12,.34,.035,trim,x*.105,1.25,.137,g);p.rotation.z=x*.34}
+  B(.055,.27,.035,red2,0,1.24,.16,g);
+  B(.07,.045,.04,gold2,0,1.15,.185,g);
+  for(const x of[-.12,.12])B(.17,.09,.29,black,x,.12,.02,g);
+ });
+ // Pilot: flight harness, shoulder tabs and visor highlights.
+ outfit('Pilot',g=>{
+  for(const x of[-.13,.13]){const p=B(.045,.5,.035,orange,x,1.2,.145,g);p.rotation.z=x*1.4}
+  B(.28,.055,.035,black,0,1.03,.15,g);
+  B(.18,.025,.025,gold2,0,1.05,.18,g);
+ });
+ // Hero: raised chest badge and bright shoulder panels.
+ outfit('Hero',g=>{
+  const emblem=mesh(new THREE.CircleGeometry(.085,16),gold2,0,1.29,.18,g);
+  emblem.rotation.x=0;
+  for(const x of[-.21,.21])B(.07,.2,.27,gold2,x,1.35,0,g);
+ });
+ // Gold: chain and a small pendant.
+ outfit('Gold',g=>{
+  const chain=mesh(new THREE.TorusGeometry(.14,.012,6,24,Math.PI),gold2,0,1.42,.12,g);
+  chain.rotation.x=Math.PI/2;
+  mesh(new THREE.OctahedronGeometry(.045),gold2,0,1.3,.17,g);
+ });
+ // Racer: racing stripes, number plate and gloves.
+ outfit('Racer',g=>{
+  for(const x of[-.12,.12])B(.045,.52,.018,red2,x,1.2,.132,g);
+  B(.2,.13,.025,black,0,1.12,.15,g);
+  B(.09,.065,.012,white2,0,1.12,.17,g);
+  for(const x of[-.31,.31])B(.13,.12,.13,black,x,1.31,0,g);
+ });
+ // Police: badge, radio and reflective shoulder bars.
+ outfit('Police',g=>{
+  B(.085,.09,.025,gold2,-.12,1.37,.14,g);
+  B(.09,.13,.08,black,.25,1.37,.02,g);
+  for(const x of[-.2,.2])B(.1,.035,.25,trim,x,1.48,0,g);
+ });
+ // Winter: padded collar, zipper and scarf.
+ outfit('Winter',g=>{
+  B(.32,.12,.28,white2,0,1.53,0,g);
+  B(.035,.42,.025,trim,0,1.22,.14,g);
+  B(.34,.07,.08,blue,0,1.44,.11,g);
+  for(const x of[-.12,.12])B(.16,.12,.28,black,x,.12,.02,g);
+ });
+ // NYC: varsity jacket piping and a simple city patch.
+ outfit('NYC',g=>{
+  for(const x of[-.205,.205])B(.025,.54,.26,orange,x,1.2,0,g);
+  B(.13,.13,.025,white2,-.11,1.35,.15,g);
+  B(.045,.045,.018,red2,-.11,1.35,.17,g);
+ });
 }
 
 let mySkin='Street';
