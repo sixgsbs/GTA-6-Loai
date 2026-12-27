@@ -81,7 +81,7 @@ flat(1100,60,M('#9a9890',1),0,-.02,-525);
 
 // buildings
 const solid=[],add=(x,z,w,d)=>solid.push([x,z,w/2,d/2]);
-const styles=[['#9a4b36','#2c3e50',2],['#cfc6b4','#3c5368',2],['#6f8799','#1f5f8a',1],['#3a3f47','#243447',0]].map(([f,c,k])=>{const o=tex(256,256,orm(k));o.encoding=THREE.LinearEncoding;const n=tex(256,256,g=>{g.fillStyle='rgb(128,128,255)';g.fillRect(0,0,256,256);each((x,y)=>{const[a,b,w,h]=pane(k,x,y),r=(c,...q)=>{g.fillStyle=c;g.fillRect(...q)};r('rgb(205,128,220)',a,b,3,h);r('rgb(50,128,220)',a+w-3,b,3,h);r('rgb(128,50,220)',a,b,w,3);r('rgb(128,205,220)',a,b+h-3,w,3)})});n.encoding=THREE.LinearEncoding;return[tex(256,256,win(f,c,k)),tex(256,256,lit),o,n]});
+const styles=[['#a6533c','#2e4356',2],['#dfd6c3','#40586e',2],['#6f93ab','#1c6494',1],['#2f3640','#1f3045',0]].map(([f,c,k])=>{const o=tex(256,256,orm(k));o.encoding=THREE.LinearEncoding;const n=tex(256,256,g=>{g.fillStyle='rgb(128,128,255)';g.fillRect(0,0,256,256);each((x,y)=>{const[a,b,w,h]=pane(k,x,y),r=(c,...q)=>{g.fillStyle=c;g.fillRect(...q)};r('rgb(205,128,220)',a,b,3,h);r('rgb(50,128,220)',a+w-3,b,3,h);r('rgb(128,50,220)',a,b,w,3);r('rgb(128,205,220)',a,b+h-3,w,3)})});n.encoding=THREE.LinearEncoding;return[tex(256,256,win(f,c,k)),tex(256,256,lit),o,n]});
 const glow=[];
 function facade(i,rx,ry){const[a,b,o,n]=styles[i].map(t=>{const c=t.clone();c.repeat.set(rx,ry);c.needsUpdate=true;return c});const m=M('#ffffff',1,1,{map:a,emissiveMap:b,emissive:0xffffff,roughnessMap:o,metalnessMap:o,normalMap:n,envMapIntensity:1.3});glow.push(m);return m}
 const podiums=[],crowns=[],spires=[];
@@ -122,9 +122,11 @@ inst(unit,M('#a9a39a',.6,.2),roofs);
 const red=M('#c92a2a',.4),wht=M('#f4f4f0',.5);
 B(44,1.6,26,red,180,8,180);for(const x of[162,198]){Cy(.6,.6,8,8,wht,x,4,180);add(x,180,1.4,1.4)}
 for(const x of[172,188]){B(1.6,2.4,3,wht,x,1.2,180);add(x,180,2,3.4)}B(30,7,12,wht,180,3.5,210);add(180,210,30,12);
-// palms and street lamps
-inst(new THREE.CylinderGeometry(.22,.4,7,6),M('#7a5c3d',1),palms.map(([x,z])=>[x,3.5,z]),1);
-inst(new THREE.IcosahedronGeometry(2.8,1),M('#4a7233',.95,0,{flatShading:true}),palms.map(([x,z])=>[x,8,z,x]),1);
+// realistic multi-tiered San Francisco street trees and street lamps
+inst(new THREE.CylinderGeometry(.18,.38,7.2,8),M('#5b402c',.95),palms.map(([x,z])=>[x,3.6,z]),1);
+inst(new THREE.DodecahedronGeometry(2.3,1),M('#2d5a27',.92),palms.map(([x,z])=>[x+.35,7.2,z-.2,x]),1);
+inst(new THREE.DodecahedronGeometry(2.0,1),M('#3b6f31',.9),palms.map(([x,z])=>[x-.3,8.5,z+.25,z]),1);
+inst(new THREE.DodecahedronGeometry(1.45,1),M('#4f863e',.88),palms.map(([x,z])=>[x,9.7,z,x+z]),1);
 for(let i=-N;i<=N;i++)for(let s=-450;s<=450;s+=60)if(s%S)poles.push([i*S+(i?11:19),s]);
 inst(new THREE.CylinderGeometry(.1,.16,9,5),M('#555a60',.4,.7),poles.map(([x,z])=>[x,4.5,z]));
 const bulbM=M('#fff1cc',.5,0,{emissive:C('#ffcf7a')});
@@ -165,8 +167,8 @@ mesh(new THREE.TorusGeometry(.21,.028,10,36),leather,0,0,0,wheel);B(.4,.05,.03,b
 for(const s of[-1,1])mesh(new THREE.SphereGeometry(.055,10,8),black,s*.21,.03,-.02,wheel);
 const beam=new THREE.SpotLight(0xdfeaff,0,90,.5,.5);beam.position.set(0,.8,2.2);beam.target.position.set(0,0,20);car.add(beam,beam.target);
 
-// traffic
-const traffic=[],cols=['#f7c20a','#f7c20a','#f7c20a','#1b1d22','#e9ecef','#9b1c1c'];
+// traffic (San Francisco classic maroon cable car, cream, yellow cab, obsidian, pearl, slate)
+const traffic=[],cols=['#9b2025','#f2ebd9','#f7c20a','#1b1d22','#e9ecef','#4a607a'];
 for(let i=0;i<36;i++){const g=new THREE.Group(),m=M(cols[i%6],.25,.5),t=i%7==0?2:i%3==0?1:0,[w,h,l]=[[1.9,.6,4.4],[2,.9,4.6],[2.4,2.3,9]][t];
  B(w,h,l,m,0,.45+h/2,0,g);B(w*.92,t==2?.7:.55,l*(t==2?1.01:.5),glass,0,t==2?2.2:.72+h,t==1?-.4:-.2,g);if(t<2)B(w*.85,.08,l*.35,m,0,1.02+h,-.3,g);
  for(const x of[-w/2,w/2])for(const z of[-l*.32,l*.32])Cy(.4,.4,.3,10,leather,x,.4,z,g).rotation.z=1.57;
@@ -224,7 +226,7 @@ function show(p){page=p;$('nav').innerHTML=$('pane').innerHTML='';
  for(const n of['Garage','Settings','Graphics','Camera'])btn('nav',n,()=>show(n),p==n);
  const opt=(list,cur,fn)=>list.forEach(v=>btn('pane',v,()=>{fn(v);show(p)},v===cur));
  if(p=='Garage'){note('Wedge V12 supercar. Choose a paint:');for(const[n,h]of[['Giallo','#f4b400'],['Red','#b80f0a'],['Green','#4cbb17'],['Pearl','#eeeae0'],['Black','#0c0c10'],['Blue','#0a3fbf']])opt([n],paint.userData.n,()=>{paint.color.copy(C(h));paint.userData.n=n})}
- if(p=='Graphics'){opt(['Low','Medium','High','Ultra'],cfg.q,setQ);note('Drops a level by itself if the frame rate is poor.')}
+ if(p=='Graphics'){opt(['Low','Medium','High','Ultra'],cfg.q,setQ);note('Drops a level by itself only if the frame rate stays under 15 FPS.')}
  if(p=='Camera')opt(CAMS,CAMS[cfg.cam],v=>cfg.cam=CAMS.indexOf(v));
  if(p=='Settings'){opt(['Day','Sunset','Night'],cfg.time,setTime);note('');opt(['Sound on','Sound off'],cfg.snd?'Sound on':'Sound off',v=>cfg.snd=v=='Sound on');
   for(const[k,n]of[['ssen','Steering'],['csen','Camera']]){note(n+' sensitivity');[['Low',.6],['Normal',1],['High',1.5]].forEach(([t,v])=>btn('pane',t,()=>{cfg[k]=v;show(p)},cfg[k]==v))}}
@@ -279,7 +281,7 @@ function camera(dt){const fx=Math.sin(h),fz=Math.cos(h),m=cfg.cam;let fov=65;
  prev=m;if(cam.fov!=fov){cam.fov=fov;cam.updateProjectionMatrix()}}
 function frame(now){requestAnimationFrame(frame);const raw=(now-last)/1000,dt=Math.min(.033,raw);last=now;time+=dt;
  let f=0;if(!paused){f=physics(dt);drive(dt,time);
-  frames++;ft+=raw;if(ft>5){if(frames/ft<26&&cfg.q!='Low')setQ({Ultra:'High',High:'Medium',Medium:'Low'}[cfg.q]);frames=ft=0}}
+  frames++;ft+=raw;if(ft>10){if(frames/ft<15&&cfg.q!='Low')setQ({Ultra:'High',High:'Medium',Medium:'Low'}[cfg.q]);frames=ft=0}}
  const kmh=Math.abs(f*3.6)|0,gear=f<-.5?'R':kmh<1?'N':Math.min(7,1+kmh/45|0);
  $('spd').textContent=kmh;$('gear').textContent='km/h, gear '+gear;
  if(cab.visible){dg.fillStyle='#05070a';dg.fillRect(0,0,256,96);dg.strokeStyle='#f2b35a';dg.lineWidth=8;dg.beginPath();dg.arc(128,70,56,3.14,3.14+3.14*Math.min(1,kmh/320));dg.stroke();dg.fillStyle='#fff';dg.font='bold 40px sans-serif';dg.textAlign='center';dg.fillText(kmh,128,70);dg.font='20px sans-serif';dg.fillText(gear,220,80);dt_()}
