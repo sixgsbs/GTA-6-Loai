@@ -1,4 +1,4 @@
-// Ultra: rainy neon New York, optimized wet reflections, crowds, top-left minimap, RPM gauge, detailed Thobe+Shemagh skins, Roblox-style swipe look + character turn
+// Ultra: rainy neon New York, optimized wet reflections, crowds, top-left minimap, RPM gauge, detailed Thobe+Shemagh skins, Roblox-style swipe look + character turn, and Image-Based Lighting (IBL)
 let wet = false, hiss;
 const adTex = (t, a, b) => tex(256, 384, g => {
   const q = g.createLinearGradient(0, 0, 256, 384);
@@ -331,3 +331,93 @@ camera = dt => {
   cam.position.lerp(want, 1 - Math.exp(-14 * dt));
   cam.lookAt(look.set(target.x, target.y + (foot && !rv ? 1.25 : flying ? 1.8 : 1.05), target.z));
 };
+
+// Image-Based Lighting (IBL): rich equirectangular city/sky reflections for Day, Sunset, and Rainy Neon Night
+function buildIBL(mode) {
+  const w = 512, h0 = 256;
+  const map = tex(w, h0, g => {
+    const skyG = g.createLinearGradient(0, 0, 0, h0);
+    if (mode === 'Night') {
+      skyG.addColorStop(0, '#040712');
+      skyG.addColorStop(0.40, '#101b36');
+      skyG.addColorStop(0.50, '#2a2240');
+      skyG.addColorStop(0.54, '#0c0f16');
+      skyG.addColorStop(1, '#05070a');
+    } else if (mode === 'Day') {
+      skyG.addColorStop(0, '#1d5fb8');
+      skyG.addColorStop(0.38, '#7ab4e8');
+      skyG.addColorStop(0.50, '#dcebfa');
+      skyG.addColorStop(0.54, '#6b6f75');
+      skyG.addColorStop(1, '#2d3035');
+    } else {
+      skyG.addColorStop(0, '#18365e');
+      skyG.addColorStop(0.32, '#4a6280');
+      skyG.addColorStop(0.48, '#ff9242');
+      skyG.addColorStop(0.52, '#ffd089');
+      skyG.addColorStop(0.56, '#3a2d24');
+      skyG.addColorStop(1, '#121010');
+    }
+    g.fillStyle = skyG; g.fillRect(0, 0, w, h0);
+
+    // Bright sun / moon specular highlight
+    const sx = mode === 'Sunset' ? w * 0.25 : w * 0.72;
+    const sy = mode === 'Night' ? h0 * 0.22 : mode === 'Sunset' ? h0 * 0.44 : h0 * 0.24;
+    const sg = g.createRadialGradient(sx, sy, 2, sx, sy, mode === 'Night' ? 42 : 76);
+    sg.addColorStop(0, mode === 'Night' ? 'rgba(200,220,255,0.95)' : 'rgba(255,248,225,1)');
+    sg.addColorStop(0.35, mode === 'Sunset' ? 'rgba(255,155,60,0.55)' : mode === 'Night' ? 'rgba(90,140,255,0.22)' : 'rgba(255,240,200,0.45)');
+    sg.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = sg; g.fillRect(0, 0, w, h0);
+
+    // Soft clouds for clearcoat reflection streaks
+    if (mode !== 'Night') {
+      g.fillStyle = mode === 'Sunset' ? 'rgba(255,180,120,0.22)' : 'rgba(255,255,255,0.26)';
+      for (let i = 0; i < 18; i++) {
+        g.beginPath();
+        g.ellipse((i * 37) % w, 24 + (i * 19) % 78, 36 + (i % 5) * 14, 7 + (i % 3) * 4, 0, 0, 7);
+        g.fill();
+      }
+    }
+
+    // Skyline silhouettes + neon billboard reflection panels along the horizon
+    const neonCols = ['#00e5ff', '#ff2bd6', '#ff3b30', '#ffd000', '#35ff9a', '#6ea8ff'];
+    for (let x = 0; x < w; x += 10) {
+      const bh = 16 + ((Math.sin(x * 0.19) * 0.5 + 0.5) * 34);
+      const top = h0 * 0.52 - bh;
+      g.fillStyle = mode === 'Night' ? '#090d16' : mode === 'Sunset' ? '#241b1b' : '#4a5a6a';
+      g.fillRect(x, top, 9, bh + 18);
+      if (mode === 'Night') {
+        if (x % 20 === 0) {
+          g.fillStyle = neonCols[(x / 20 | 0) % neonCols.length];
+          g.globalAlpha = 0.85;
+          g.fillRect(x + 1, top + bh * 0.25, 7, bh * 0.45);
+          g.globalAlpha = 1;
+        }
+        g.fillStyle = neonCols[(x / 10 | 0) % neonCols.length];
+        g.globalAlpha = 0.22;
+        g.fillRect(x + 1, h0 * 0.54, 6, 16 + (x % 3) * 10);
+        g.globalAlpha = 1;
+      } else if (mode === 'Sunset') {
+        g.fillStyle = 'rgba(255,195,110,0.45)';
+        g.fillRect(x + 1, top + 6, 6, 3);
+        g.fillRect(x + 1, top + 14, 6, 3);
+      }
+    }
+  });
+  map.mapping = THREE.EquirectangularReflectionMapping;
+  return map;
+}
+
+const setTimeIBL0 = setTime;
+setTime = t => {
+  setTimeIBL0(t);
+  const raw = buildIBL(t);
+  const nextEnv = pm.fromEquirectangular(raw);
+  raw.dispose();
+  if (env) env.dispose();
+  env = nextEnv;
+  scene.environment = env.texture;
+  if (typeof paint !== 'undefined') paint.envMapIntensity = t === 'Night' ? 2.1 : 1.7;
+  if (typeof glass !== 'undefined') glass.envMapIntensity = t === 'Night' ? 2.2 : 1.6;
+  if (typeof road !== 'undefined') road.envMapIntensity = wet ? 2.2 : 1.0;
+};
+setTime(cfg.time);
