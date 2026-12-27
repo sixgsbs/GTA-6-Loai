@@ -1,7 +1,7 @@
 // Friends mode: PeerJS multiplayer with nametags, TP to friend, horn sync, quick chat bubbles & synchronized Drag Race
 const friends = new Map();
 let peer, hosting = false, conns = [], room = location.hash.slice(1).toUpperCase().slice(0, 4);
-let myName = (localStorage.getItem('nylife_name') || 'Driver').slice(0, 14);
+let myName = (localStorage.getItem('sflife_name') || 'Driver').slice(0, 14);
 let netMsg = 'Host a room, or type a friend’s 4-letter code and join.', sent = 0;
 let hornAt = 0, lastHorn = 0;
 let myChat = '', myChatAt = 0;
@@ -194,10 +194,10 @@ function connect(host, code) {
   [...friends.keys()].forEach(drop);
   hosting = host; room = code;
   say('Connecting…');
-  const p = peer = host ? new Peer('nylife-' + code) : new Peer();
+  const p = peer = host ? new Peer('sflife-' + code) : new Peer();
   p.on('open', () => {
     if (host) return say('Room ' + code + ' is open! Share the code or invite link.');
-    wire(p.connect('nylife-' + code));
+    wire(p.connect('sflife-' + code));
     setTimeout(() => { if (p === peer && !conns.length) say('Could not reach that room. Check the code or Wi-Fi.'); }, 15000);
   });
   if (host) p.on('connection', wire);
@@ -223,7 +223,7 @@ show = p => {
   nameIn.style.cssText = 'width:9em;text-transform:none';
   nameIn.onchange = nameIn.oninput = () => {
     myName = nameIn.value.trim().slice(0, 14) || 'Driver';
-    localStorage.setItem('nylife_name', myName);
+    localStorage.setItem('sflife_name', myName);
   };
   $('pane').appendChild(nameIn);
   btn('pane', 'Host a room', () => connect(true, newCode()));
