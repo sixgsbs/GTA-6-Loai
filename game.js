@@ -49,10 +49,29 @@ function tex(w,h,fn,rx=1,ry=1){const c=document.createElement('canvas');c.width=
 const noise=(base,n)=>(g,w,h)=>{g.fillStyle=base;g.fillRect(0,0,w,h);for(let i=0;i<n;i++){g.fillStyle=R()<.5?'#ffffff12':'#0000001c';g.fillRect(R()*w,R()*h,2,2)}};
 const pane=(k,x,y)=>[x+(k==2?6:2),y+(k==1?2:7),k==2?20:29,k==1?28:22];
 const each=fn=>{for(let y=0;y<256;y+=32)for(let x=0;x<256;x+=32)fn(x,y)};
-const win=(frame,glass,k)=>g=>{g.fillStyle=frame;g.fillRect(0,0,256,256);
- each((x,y)=>{const r=pane(k,x,y),q=g.createLinearGradient(x,r[1],x+14,r[1]+r[3]);q.addColorStop(0,'#c4dbee');q.addColorStop(.45,glass);q.addColorStop(1,'#0d1a28');g.fillStyle=q;g.globalAlpha=.75+R()*.25;g.fillRect(...r);g.globalAlpha=1});
- for(let y=0;y<256;y+=32){g.fillStyle='#0005';g.fillRect(0,y+29,256,3);g.fillStyle='#fff6';g.fillRect(0,y,256,2)}
- if(!k){g.fillStyle=frame;g.fillRect(0,0,10,256);g.fillRect(123,0,10,256)}};
+const win=(frame,glass,k)=>g=>{
+ // Stone, concrete or metal facade with deep window recesses and layered glazing.
+ g.fillStyle=frame;g.fillRect(0,0,256,256);
+ const shade=g.createLinearGradient(0,0,256,0);shade.addColorStop(0,'#00000022');shade.addColorStop(.5,'#ffffff12');shade.addColorStop(1,'#00000030');g.fillStyle=shade;g.fillRect(0,0,256,256);
+ each((x,y)=>{
+  const r=pane(k,x,y),[wx,wy,ww,wh]=r;
+  g.fillStyle='#101923';g.fillRect(wx-2,wy-2,ww+4,wh+4);
+  const q=g.createLinearGradient(wx,wy,wx+ww,wy+wh);
+  q.addColorStop(0,'#d9e9f3');q.addColorStop(.16,'#7799ae');q.addColorStop(.52,glass);q.addColorStop(.82,'#203b50');q.addColorStop(1,'#0b1723');
+  g.fillStyle=q;g.fillRect(wx,wy,ww,wh);
+  g.fillStyle='#ffffff30';g.beginPath();g.moveTo(wx+2,wy+2);g.lineTo(wx+ww*.34,wy+2);g.lineTo(wx+ww*.12,wy+wh*.72);g.lineTo(wx+2,wy+wh*.88);g.fill();
+  g.fillStyle='#ffffff55';g.fillRect(wx,wy,ww,2);g.fillRect(wx,wy,2,wh);
+  g.fillStyle='#07111b';g.fillRect(wx+ww-2,wy,2,wh);g.fillRect(wx,wy+wh-2,ww,2);
+  if(k===1){g.fillStyle='#ffffff35';g.fillRect(wx+ww*.48,wy,1,wh)}
+ });
+ for(let y=0;y<256;y+=32){
+  g.fillStyle='#00000055';g.fillRect(0,y+29,256,3);
+  g.fillStyle='#ffffff28';g.fillRect(0,y,256,2);
+ }
+ if(!k){g.fillStyle=frame;g.fillRect(0,0,10,256);g.fillRect(123,0,10,256)}
+ // Subtle horizontal floor bands make tall towers read as separate storeys.
+ g.fillStyle='#00000018';for(let y=31;y<256;y+=64)g.fillRect(0,y,256,1);
+};
 const orm=k=>g=>{g.fillStyle='rgb(0,215,20)';g.fillRect(0,0,256,256);g.fillStyle='rgb(0,28,190)';each((x,y)=>g.fillRect(...pane(k,x,y)))};
 const lit=g=>{g.fillStyle='#000';g.fillRect(0,0,256,256);each((x,y)=>{if(R()<.35){g.fillStyle=R()<.8?'#ffc978':'#bfe0ff';g.fillRect(x+3,y+7,26,20)}})};
 
