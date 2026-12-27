@@ -99,7 +99,7 @@ inst(new THREE.BoxGeometry(.25,.01,5),M('#eee6d0',.6),lines);
 flat(1100,60,M('#9a9890',1),0,-.02,-525);
 
 // buildings
-const solid=[],add=(x,z,w,d)=>solid.push([x,z,w/2,d/2]);
+const solid=[],buildingList=[],destroyedSolids=new Set(),collapseDebris=[];const add=(x,z,w,d)=>solid.push([x,z,w/2,d/2]);
 const styles=[['#9a4b36','#2c3e50',2],['#cfc6b4','#3c5368',2],['#6f8799','#1f5f8a',1],['#3a3f47','#243447',0]].map(([f,c,k])=>{const o=tex(256,256,orm(k));o.encoding=THREE.LinearEncoding;const n=tex(256,256,g=>{g.fillStyle='rgb(128,128,255)';g.fillRect(0,0,256,256);each((x,y)=>{const[a,b,w,h]=pane(k,x,y),r=(c,...q)=>{g.fillStyle=c;g.fillRect(...q)};r('rgb(205,128,220)',a,b,3,h);r('rgb(50,128,220)',a+w-3,b,3,h);r('rgb(128,50,220)',a,b,w,3);r('rgb(128,205,220)',a,b+h-3,w,3)})});n.encoding=THREE.LinearEncoding;return[tex(256,256,win(f,c,k)),tex(256,256,lit),o,n]});
 const glow=[];
 function facade(i,rx,ry){const[a,b,o,n]=styles[i].map(t=>{const c=t.clone();c.repeat.set(rx,ry);c.needsUpdate=true;return c});const m=M('#ffffff',1,1,{map:a,emissiveMap:b,emissive:0xffffff,roughnessMap:o,metalnessMap:o,normalMap:n,envMapIntensity:1.3});glow.push(m);return m}
@@ -114,7 +114,7 @@ for(let i=-N;i<N;i++)for(let j=-N;j<N;j++){const cx=i*S+60,cz=j*S+60;
  const downtown=Math.abs(cx)<200&&Math.abs(cz)<250||marina,home=j>=2;
  for(const dx of[-22,22])for(const dz of[-22,22]){
   const t=home?0:downtown?(R()<.6?2:1):(R()<.7?1:0),si=R()*4|0,s=sets[si*3+t],w=18+R()*12,d=18+R()*12,hs=.75+R()*.5;
-  s.l.push([cx+dx,s.h*hs/2,cz+dz,0,w,s.h*hs,d]);add(cx+dx,cz+dz,w+4,d+4);
+  const bx=cx+dx,bz=cz+dz,bh=s.h*hs,obstacle=[bx,bz,(w+4)/2,(d+4)/2],bi=s.l.length;s.l.push([bx,bh/2,bz,0,w,bh,d]);solid.push(obstacle);buildingList.push({x:bx,z:bz,w,d,h:bh,s,index:bi,obstacle,destroyed:false});
   const x=cx+dx,z=cz+dz;let top=s.h*hs,f=1;podiums.push([x,3.5,z,0,w+4,7,d+4]);
   if(t){const th=top*.22;f=.72;sets[si*3+t-1].l.push([x,top+th/2,z,0,w*f,th,d*f]);top+=th}
   const q=R();if(t&&q<.3)crowns.push([x,top+8,z,0,w*f,16,d*f]);else{roofs.push([x,top+1.5,z,0,w*.4,3,d*.4]);if(t==2&&q<.6)spires.push([x,top+14,z,0,1,24,1])}}
@@ -130,7 +130,7 @@ inst(unit,M('#cbb89a',.7),podiums,1);
 const tall=new THREE.BoxGeometry(1,1,1,1,14,1),tq=tall.attributes.position,cl=[];
 for(let i=0;i<tq.count;i++){const v=tq.getY(i)<-.49?.3:1;cl.push(v,v,v)}
 tall.setAttribute('color',new THREE.Float32BufferAttribute(cl,3));
-sets.forEach(s=>{s.m.vertexColors=true;s.l.length&&inst(tall,s.m,s.l,1)});
+const buildingMeshes=new Map();sets.forEach(s=>{s.m.vertexColors=true;if(s.l.length)buildingMeshes.set(s,inst(tall,s.m,s.l,1))});buildingList.forEach(b=>b.mesh=buildingMeshes.get(b.s));
 const blob=new THREE.MeshBasicMaterial({map:tex(128,128,g=>{g.shadowColor='#000';g.shadowBlur=22;g.fillRect(22,22,84,84)}),transparent:true,opacity:.6,depthWrite:false});
 const quad=new THREE.PlaneGeometry(1,1);quad.rotateX(-Math.PI/2);
 inst(quad,blob,podiums.map(p=>[p[0],.09,p[2],0,p[4]*1.45,1,p[6]*1.45]));
@@ -263,7 +263,7 @@ function resize(){cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()
 // loop
 let h=0,vx=0,vz=0,steer=0,time=0,last=performance.now(),frames=0,ft=0;const P=car.position;P.set(5,0,180);h=Math.PI;
 const want=new V(),look=new V(),spot=new V(1e4,0,0);let prev=-1;
-function physics(dt){
+function collapseBuilding(b){if(b.destroyed||!b.mesh)return;b.destroyed=true;destroyedSolids.add(b.obstacle);const o=new THREE.Object3D();o.position.set(b.x,b.h/2,b.z);o.scale.set(0,0,0);o.updateMatrix();b.mesh.setMatrixAt(b.index,o.matrix);b.mesh.instanceMatrix.needsUpdate=true;const mat=b.s.m;for(let i=0;i<18;i++){const sx=2+R()*3,sy=2+R()*5,sz=2+R()*3,part=B(sx,sy,sz,mat,b.x+(R()-.5)*b.w,b.h*(.15+R()*.8),b.z+(R()-.5)*b.d);part.castShadow=true;collapseDebris.push({o:part,v:new V((R()-.5)*18,5+R()*18,(R()-.5)*18),spin:new V(R()*5,R()*5,R()*5),life:8+R()*5})}}\nfunction updateCollapse(dt){for(let i=collapseDebris.length-1;i>=0;i--){const p=collapseDebris[i];p.life-=dt;p.v.y-=22*dt;p.o.position.addScaledVector(p.v,dt);p.o.rotation.x+=p.spin.x*dt;p.o.rotation.y+=p.spin.y*dt;p.o.rotation.z+=p.spin.z*dt;if(p.o.position.y<.5){p.o.position.y=.5;p.v.y=Math.abs(p.v.y)*.22;p.v.x*=.72;p.v.z*=.72;p.spin.multiplyScalar(.55)}if(p.life<=0){scene.remove(p.o);p.o.geometry.dispose();collapseDebris.splice(i,1)}}}\nfunction physics(dt){
  steer+=((K.x?-K.x:(K.L?1:0)-(K.R?1:0))-steer)*Math.min(1,dt*7*cfg.ssen);
  let fx=Math.sin(h),fz=Math.cos(h),f=vx*fx+vz*fz;
  h+=steer*Math.max(-1,Math.min(1,f/9))*(K.H?2.5:1.9)*cfg.ssen/(1+Math.abs(f)/45)*dt;
@@ -275,7 +275,7 @@ function physics(dt){
  l*=Math.exp(-(K.H?1.1:7)*dt);
  vx=fx*f+fz*l;vz=fz*f-fx*l;P.x+=vx*dt;P.z+=vz*dt;
  const hit=(x,z,w,d)=>{const dx=P.x-x,dz=P.z-z,ox=w+1.6-Math.abs(dx),oz=d+1.6-Math.abs(dz);if(ox>0&&oz>0){thud(Math.abs(ox<oz?vx:vz));if(ox<oz){P.x+=Math.sign(dx)*ox;vx*=-.2;vz*=.9}else{P.z+=Math.sign(dz)*oz;vz*=-.2;vx*=.9}}};
- for(const s of solid)hit(...s);
+ for(const b of buildingList){if(b.destroyed)continue;const ox=b.w/2+2.1-Math.abs(P.x-b.x),oz=b.d/2+2.1-Math.abs(P.z-b.z);if(ox>0&&oz>0&&Math.abs(f)>11)collapseBuilding(b)}\n for(const s of solid)if(!destroyedSolids.has(s))hit(...s);
  for(const c of traffic)if(c.g.visible)hit(c.g.position.x,c.g.position.z,c.ax?c.len/2-.8:.6,c.ax?.6:c.len/2-.8);
  P.x=Math.max(-488,Math.min(488,P.x));
  if(P.z<-495&&Math.abs(P.x)>13){if(P.z>-503)P.z=-495;else P.x=Math.sign(P.x)*13;vx*=.5;vz*=.5}
@@ -297,7 +297,7 @@ function camera(dt){const fx=Math.sin(h),fz=Math.cos(h),m=cfg.cam;let fov=65;
   cam.position.lerp(want,prev!=m?1:k);cam.lookAt(look.set(P.x,1,P.z))}
  prev=m;if(cam.fov!=fov){cam.fov=fov;cam.updateProjectionMatrix()}}
 function frame(now){requestAnimationFrame(frame);const raw=(now-last)/1000,dt=Math.min(.033,raw);last=now;time+=dt;
- let f=0;if(!paused){f=physics(dt);drive(dt,time);
+ let f=0;if(!paused){f=physics(dt);drive(dt,time);updateCollapse(dt);
   frames++;ft+=raw;if(ft>5){if(frames/ft<26&&cfg.q!='Low')setQ({Ultra:'High',High:'Medium',Medium:'Low'}[cfg.q]);frames=ft=0}}
  const kmh=Math.abs(f*3.6)|0,gear=f<-.5?'R':kmh<1?'N':Math.min(7,1+kmh/45|0);
  $('spd').textContent=kmh;$('gear').textContent='km/h, gear '+gear;
