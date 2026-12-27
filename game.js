@@ -80,7 +80,7 @@ inst(new THREE.BoxGeometry(.25,.01,5),M('#eee6d0',.6),lines);
 flat(1100,60,M('#9a9890',1),0,-.02,-525);
 
 // buildings
-const solid=[],add=(x,z,w,d)=>solid.push([x,z,w/2,d/2]);
+const solid=[],buildingBatches=[],debris=[],add=(x,z,w,d,building=null)=>solid.push([x,z,w/2,d/2,building]);
 const styles=[['#a6533c','#2e4356',2],['#dfd6c3','#40586e',2],['#6f93ab','#1c6494',1],['#2f3640','#1f3045',0]].map(([f,c,k])=>{const o=tex(256,256,orm(k));o.encoding=THREE.LinearEncoding;const n=tex(256,256,g=>{g.fillStyle='rgb(128,128,255)';g.fillRect(0,0,256,256);each((x,y)=>{const[a,b,w,h]=pane(k,x,y),r=(c,...q)=>{g.fillStyle=c;g.fillRect(...q)};r('rgb(205,128,220)',a,b,3,h);r('rgb(50,128,220)',a+w-3,b,3,h);r('rgb(128,50,220)',a,b,w,3);r('rgb(128,205,220)',a,b+h-3,w,3)})});n.encoding=THREE.LinearEncoding;return[tex(256,256,win(f,c,k)),tex(256,256,lit),o,n]});
 const glow=[];
 function facade(i,rx,ry){const[a,b,o,n]=styles[i].map(t=>{const c=t.clone();c.repeat.set(rx,ry);c.needsUpdate=true;return c});const m=M('#ffffff',1,1,{map:a,emissiveMap:b,emissive:0xffffff,roughnessMap:o,metalnessMap:o,normalMap:n,envMapIntensity:1.3});glow.push(m);return m}
@@ -95,7 +95,7 @@ for(let i=-N;i<N;i++)for(let j=-N;j<N;j++){const cx=i*S+60,cz=j*S+60;
  const downtown=Math.abs(cx)<200&&Math.abs(cz)<250||marina,home=j>=2;
  for(const dx of[-22,22])for(const dz of[-22,22]){
   const t=home?0:downtown?(R()<.6?2:1):(R()<.7?1:0),si=R()*4|0,s=sets[si*3+t],w=18+R()*12,d=18+R()*12,hs=.75+R()*.5;
-  s.l.push([cx+dx,s.h*hs/2,cz+dz,0,w,s.h*hs,d]);add(cx+dx,cz+dz,w+4,d+4);
+  s.l.push([cx+dx,s.h*hs/2,cz+dz,0,w,s.h*hs,d]);add(cx+dx,cz+dz,w+4,d+4,{x:cx+dx,z:cz+dz,w:w+4,d:d+4,collapsed:false});
   const x=cx+dx,z=cz+dz;let top=s.h*hs,f=1;podiums.push([x,3.5,z,0,w+4,7,d+4]);
   if(t){const th=top*.22;f=.72;sets[si*3+t-1].l.push([x,top+th/2,z,0,w*f,th,d*f]);top+=th}
   const q=R();if(t&&q<.3)crowns.push([x,top+8,z,0,w*f,16,d*f]);else{roofs.push([x,top+1.5,z,0,w*.4,3,d*.4]);if(t==2&&q<.6)spires.push([x,top+14,z,0,1,24,1])}}
@@ -111,7 +111,7 @@ inst(unit,M('#cbb89a',.7),podiums,1);
 const tall=new THREE.BoxGeometry(1,1,1,1,14,1),tq=tall.attributes.position,cl=[];
 for(let i=0;i<tq.count;i++){const v=tq.getY(i)<-.49?.3:1;cl.push(v,v,v)}
 tall.setAttribute('color',new THREE.Float32BufferAttribute(cl,3));
-sets.forEach(s=>{s.m.vertexColors=true;s.l.length&&inst(tall,s.m,s.l,1)});
+sets.forEach(s=>{s.m.vertexColors=true;if(s.l.length)buildingBatches.push(inst(tall,s.m,s.l,1))});
 const blob=new THREE.MeshBasicMaterial({map:tex(128,128,g=>{g.shadowColor='#000';g.shadowBlur=22;g.fillRect(22,22,84,84)}),transparent:true,opacity:.6,depthWrite:false});
 const quad=new THREE.PlaneGeometry(1,1);quad.rotateX(-Math.PI/2);
 inst(quad,blob,podiums.map(p=>[p[0],.09,p[2],0,p[4]*1.45,1,p[6]*1.45]));
@@ -246,6 +246,13 @@ function resize(){cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()
 // loop
 let h=0,vx=0,vz=0,steer=0,time=0,last=performance.now(),frames=0,ft=0;const P=car.position;P.set(5,0,180);h=Math.PI;
 const want=new V(),look=new V(),spot=new V(1e4,0,0);let prev=-1;
+function collapseBuilding(b){
+ b.collapsed=true;
+ const mat=new THREE.Matrix4(),pos=new THREE.Vector3(),zero=new THREE.Matrix4().makeScale(0,0,0);
+ for(const batch of buildingBatches){for(let i=0;i<batch.count;i++){batch.getMatrixAt(i,mat);pos.setFromMatrixPosition(mat);if(Math.abs(pos.x-b.x)<.08&&Math.abs(pos.z-b.z)<.08){batch.setMatrixAt(i,zero);}}batch.instanceMatrix.needsUpdate=true;}
+ const colors=['#b77b5a','#c9b99c','#667887','#394957'];
+ for(let i=0;i<14;i++){const w=1.2+R()*2.5,h=1+R()*2.8,d=1.2+R()*2.5,m=M(colors[i%colors.length],.95),o=mesh(new THREE.BoxGeometry(w,h,d),m,b.x+(R()-.5)*b.w,2+R()*9,b.z+(R()-.5)*b.d);o.castShadow=true;debris.push({o,vx:(R()-.5)*13,vy:5+R()*13,vz:(R()-.5)*13,life:5+R()*3});}
+}
 function physics(dt){
  steer+=((K.x?-K.x:(K.L?1:0)-(K.R?1:0))-steer)*Math.min(1,dt*7*cfg.ssen);
  let fx=Math.sin(h),fz=Math.cos(h),f=vx*fx+vz*fz;
@@ -257,7 +264,7 @@ function physics(dt){
  f*=1-(.06+(K.H?.5:0))*dt;if(!K.G&&!K.V&&Math.abs(f)<.4)f=0;
  l*=Math.exp(-(K.H?1.1:7)*dt);
  vx=fx*f+fz*l;vz=fz*f-fx*l;P.x+=vx*dt;P.z+=vz*dt;
- const hit=(x,z,w,d)=>{const dx=P.x-x,dz=P.z-z,ox=w+1.6-Math.abs(dx),oz=d+1.6-Math.abs(dz);if(ox>0&&oz>0){thud(Math.abs(ox<oz?vx:vz));if(ox<oz){P.x+=Math.sign(dx)*ox;vx*=-.2;vz*=.9}else{P.z+=Math.sign(dz)*oz;vz*=-.2;vx*=.9}}};
+ const hit=(x,z,w,d,b=null)=>{if(b&&b.collapsed)return;const dx=P.x-x,dz=P.z-z,ox=w+1.6-Math.abs(dx),oz=d+1.6-Math.abs(dz);if(ox>0&&oz>0){const impact=Math.hypot(vx,vz);thud(Math.abs(ox<oz?vx:vz));if(ox<oz){P.x+=Math.sign(dx||1)*ox;vx*=-.2;vz*=.9}else{P.z+=Math.sign(dz||1)*oz;vz*=-.2;vx*=.9}if(b&&impact>8)collapseBuilding(b)}};
  for(const s of solid)hit(...s);
  for(const c of traffic)if(c.g.visible)hit(c.g.position.x,c.g.position.z,c.ax?c.len/2-.8:.6,c.ax?.6:c.len/2-.8);
  P.x=Math.max(-488,Math.min(488,P.x));
@@ -280,6 +287,7 @@ function camera(dt){const fx=Math.sin(h),fz=Math.cos(h),m=cfg.cam;let fov=65;
   cam.position.lerp(want,prev!=m?1:k);cam.lookAt(look.set(P.x,1,P.z))}
  prev=m;if(cam.fov!=fov){cam.fov=fov;cam.updateProjectionMatrix()}}
 function frame(now){requestAnimationFrame(frame);const raw=(now-last)/1000,dt=Math.min(.033,raw);last=now;time+=dt;
+  for(let i=debris.length-1;i>=0;i--){const p=debris[i];p.vy-=22*dt;p.o.position.x+=p.vx*dt;p.o.position.y+=p.vy*dt;p.o.position.z+=p.vz*dt;p.o.rotation.x+=p.vz*.12*dt;p.o.rotation.z+=p.vx*.12*dt;if(p.o.position.y<.35){p.o.position.y=.35;p.vy=Math.abs(p.vy)*.18;p.vx*=.72;p.vz*=.72;}p.life-=dt;if(p.life<=0){scene.remove(p.o);p.o.geometry.dispose();p.o.material.dispose();debris.splice(i,1);}}
  let f=0;if(!paused){f=physics(dt);drive(dt,time);
   frames++;ft+=raw;if(ft>10){if(frames/ft<15&&cfg.q!='Low')setQ({Ultra:'High',High:'Medium',Medium:'Low'}[cfg.q]);frames=ft=0}}
  const kmh=Math.abs(f*3.6)|0,gear=f<-.5?'R':kmh<1?'N':Math.min(7,1+kmh/45|0);
