@@ -3,7 +3,9 @@ const ren=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performa
 document.body.prepend(ren.domElement);
 ren.outputEncoding=THREE.sRGBEncoding;ren.toneMapping=THREE.ACESFilmicToneMapping;ren.shadowMap.enabled=true;ren.shadowMap.type=THREE.PCFSoftShadowMap;
 const SC=THREE.ShaderChunk;
-SC.fog_pars_vertex='#ifdef USE_FOG\nvarying vec2 vF;\n#endif';
+SC.fog_pars_vertex='#ifdef USE_FOG
+varying vec2 vF;
+#endif';
 SC.fog_vertex=`#ifdef USE_FOG
 vec4 fw=vec4(transformed,1.);
 #ifdef USE_INSTANCING
@@ -11,7 +13,9 @@ fw=instanceMatrix*fw;
 #endif
 vF=vec2(-mvPosition.z,(modelMatrix*fw).y);
 #endif`;
-SC.fog_pars_fragment='#ifdef USE_FOG\nuniform vec3 fogColor;uniform float fogNear,fogFar;varying vec2 vF;\n#endif';
+SC.fog_pars_fragment='#ifdef USE_FOG
+uniform vec3 fogColor;uniform float fogNear,fogFar;varying vec2 vF;
+#endif';
 SC.fog_fragment=`#ifdef USE_FOG
 gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor,smoothstep(fogNear*.2,fogFar,vF.x*(.5+exp(-max(vF.y,0.)/35.))));
 #endif`;
@@ -263,7 +267,9 @@ function resize(){cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()
 // loop
 let h=0,vx=0,vz=0,steer=0,time=0,last=performance.now(),frames=0,ft=0;const P=car.position;P.set(5,0,180);h=Math.PI;
 const want=new V(),look=new V(),spot=new V(1e4,0,0);let prev=-1;
-function collapseBuilding(b){if(b.destroyed||!b.mesh)return;b.destroyed=true;destroyedSolids.add(b.obstacle);const o=new THREE.Object3D();o.position.set(b.x,b.h/2,b.z);o.scale.set(0,0,0);o.updateMatrix();b.mesh.setMatrixAt(b.index,o.matrix);b.mesh.instanceMatrix.needsUpdate=true;const mat=b.s.m;for(let i=0;i<18;i++){const sx=2+R()*3,sy=2+R()*5,sz=2+R()*3,part=B(sx,sy,sz,mat,b.x+(R()-.5)*b.w,b.h*(.15+R()*.8),b.z+(R()-.5)*b.d);part.castShadow=true;collapseDebris.push({o:part,v:new V((R()-.5)*18,5+R()*18,(R()-.5)*18),spin:new V(R()*5,R()*5,R()*5),life:8+R()*5})}}\nfunction updateCollapse(dt){for(let i=collapseDebris.length-1;i>=0;i--){const p=collapseDebris[i];p.life-=dt;p.v.y-=22*dt;p.o.position.addScaledVector(p.v,dt);p.o.rotation.x+=p.spin.x*dt;p.o.rotation.y+=p.spin.y*dt;p.o.rotation.z+=p.spin.z*dt;if(p.o.position.y<.5){p.o.position.y=.5;p.v.y=Math.abs(p.v.y)*.22;p.v.x*=.72;p.v.z*=.72;p.spin.multiplyScalar(.55)}if(p.life<=0){scene.remove(p.o);p.o.geometry.dispose();collapseDebris.splice(i,1)}}}\nfunction physics(dt){
+function collapseBuilding(b){if(b.destroyed||!b.mesh)return;b.destroyed=true;destroyedSolids.add(b.obstacle);const o=new THREE.Object3D();o.position.set(b.x,b.h/2,b.z);o.scale.set(0,0,0);o.updateMatrix();b.mesh.setMatrixAt(b.index,o.matrix);b.mesh.instanceMatrix.needsUpdate=true;const mat=b.s.m;for(let i=0;i<18;i++){const sx=2+R()*3,sy=2+R()*5,sz=2+R()*3,part=B(sx,sy,sz,mat,b.x+(R()-.5)*b.w,b.h*(.15+R()*.8),b.z+(R()-.5)*b.d);part.castShadow=true;collapseDebris.push({o:part,v:new V((R()-.5)*18,5+R()*18,(R()-.5)*18),spin:new V(R()*5,R()*5,R()*5),life:8+R()*5})}}
+function updateCollapse(dt){for(let i=collapseDebris.length-1;i>=0;i--){const p=collapseDebris[i];p.life-=dt;p.v.y-=22*dt;p.o.position.addScaledVector(p.v,dt);p.o.rotation.x+=p.spin.x*dt;p.o.rotation.y+=p.spin.y*dt;p.o.rotation.z+=p.spin.z*dt;if(p.o.position.y<.5){p.o.position.y=.5;p.v.y=Math.abs(p.v.y)*.22;p.v.x*=.72;p.v.z*=.72;p.spin.multiplyScalar(.55)}if(p.life<=0){scene.remove(p.o);p.o.geometry.dispose();collapseDebris.splice(i,1)}}}
+function physics(dt){
  steer+=((K.x?-K.x:(K.L?1:0)-(K.R?1:0))-steer)*Math.min(1,dt*7*cfg.ssen);
  let fx=Math.sin(h),fz=Math.cos(h),f=vx*fx+vz*fz;
  h+=steer*Math.max(-1,Math.min(1,f/9))*(K.H?2.5:1.9)*cfg.ssen/(1+Math.abs(f)/45)*dt;
@@ -275,7 +281,8 @@ function collapseBuilding(b){if(b.destroyed||!b.mesh)return;b.destroyed=true;des
  l*=Math.exp(-(K.H?1.1:7)*dt);
  vx=fx*f+fz*l;vz=fz*f-fx*l;P.x+=vx*dt;P.z+=vz*dt;
  const hit=(x,z,w,d)=>{const dx=P.x-x,dz=P.z-z,ox=w+1.6-Math.abs(dx),oz=d+1.6-Math.abs(dz);if(ox>0&&oz>0){thud(Math.abs(ox<oz?vx:vz));if(ox<oz){P.x+=Math.sign(dx)*ox;vx*=-.2;vz*=.9}else{P.z+=Math.sign(dz)*oz;vz*=-.2;vx*=.9}}};
- for(const b of buildingList){if(b.destroyed)continue;const ox=b.w/2+2.1-Math.abs(P.x-b.x),oz=b.d/2+2.1-Math.abs(P.z-b.z);if(ox>0&&oz>0&&Math.abs(f)>11)collapseBuilding(b)}\n for(const s of solid)if(!destroyedSolids.has(s))hit(...s);
+ for(const b of buildingList){if(b.destroyed)continue;const ox=b.w/2+2.1-Math.abs(P.x-b.x),oz=b.d/2+2.1-Math.abs(P.z-b.z);if(ox>0&&oz>0&&Math.abs(f)>11)collapseBuilding(b)}
+ for(const s of solid)if(!destroyedSolids.has(s))hit(...s);
  for(const c of traffic)if(c.g.visible)hit(c.g.position.x,c.g.position.z,c.ax?c.len/2-.8:.6,c.ax?.6:c.len/2-.8);
  P.x=Math.max(-488,Math.min(488,P.x));
  if(P.z<-495&&Math.abs(P.x)>13){if(P.z>-503)P.z=-495;else P.x=Math.sign(P.x)*13;vx*=.5;vz*=.5}
