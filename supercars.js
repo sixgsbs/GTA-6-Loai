@@ -119,7 +119,7 @@ function makeSuper(k) {
   return g;
 }
 
-// Park all 3 real-life supercars side-by-side in Times Square for instant car meets!
+// Park all 3 real-life supercars side-by-side in San Francisco for instant car meets!
 SPECS.forEach((spec, k) => {
   const holder = new THREE.Group(), body = makeSuper(k);
   holder.add(body);
@@ -170,12 +170,12 @@ const showSuper0 = show;
 show = p => {
   showSuper0(p);
   if (p == 'Garage') {
-    note('Pick a supercar (opens Times Square lineup):');
+    note('Pick a supercar (opens San Francisco lineup):');
     SPECS.forEach((s, k) => btn('pane', s[0], () => driveSuper(k), ride.kind === k + 1));
   }
 };
 
-// Planar reflection showroom floor under Times Square car meet spot
+// Planar reflection showroom floor under San Francisco car meet spot
 const mirrorRT = new THREE.WebGLRenderTarget(256, 256); mirrorRT.texture.encoding = THREE.sRGBEncoding;
 const mcam = new THREE.PerspectiveCamera(), tm = new THREE.Matrix4(), dir = new V(), aim = new V();
 const floor = mesh(new THREE.PlaneGeometry(24, 14), new THREE.ShaderMaterial({
