@@ -29,6 +29,42 @@ const tank=[],cap=[],leg=[];sets.forEach(s=>s.l.forEach(([x,h0,z,,w,t],n)=>{if(t
 inst(unit,cableM,leg);inst(new THREE.CylinderGeometry(2.3,2.3,3.6,10),M('#7b5638',.9),tank);inst(new THREE.ConeGeometry(2.6,1.6,10),cableM,cap);
 // taxi roof signs
 traffic.forEach((c,i)=>{if(i%6<3&&c.type<2)B(.75,.28,.36,gold,0,c.type?2.12:1.73,-.2,c.g)})}
+// Elevated NYC subway: steel viaduct, station sign and classic subway cars.
+{
+ const steel=M('#414b56',.42,.82),rail=M('#aeb7c0',.3,.9),subwayRed=M('#d52b32',.35,.35),subwaySilver=M('#c7cbd0',.3,.8),windowM=M('#172d40',.18,.7);
+ for(let z=-420;z<=420;z+=60){
+  B(.9,8,.9,steel,-120,4,z);
+  B(9,.38,.7,steel,-120,7.8,z);
+ }
+ for(const x of[-122.1,-117.9]){
+  B(.22,.22,920,rail,x,8.15,0);
+  B(.12,.3,920,steel,x,8.38,0);
+ }
+ // Three connected cars are kept static to stay light on mobile devices.
+ for(let n=0;n<3;n++){
+  const z=-22+n*19,g=new THREE.Group();scene.add(g);
+  B(3,2.65,17,subwaySilver,-120,10.1,z,g);
+  B(2.75,.18,16.7,subwayRed,-120,8.9,z,g);
+  B(2.9,.16,16.7,subwayRed,-120,11.42,z,g);
+  for(const side of[-1,1]){
+   for(let k=-3;k<=3;k++){
+    B(.045,.86,1.45,windowM,-120+side*1.51,10.45,z+k*2.1,g);
+    B(.055,.92,.09,rail,-120+side*1.54,10.45,z+k*2.1,g);
+   }
+   for(const k of[-7.2,7.2])B(.055,1.65,.12,steel,-120+side*1.53,10.15,z+k,g);
+  }
+  B(2.8,.12,.35,steel,-120,11.53,z-8.1,g);
+  B(2.8,.12,.35,steel,-120,11.53,z+8.1,g);
+  B(1.1,.35,.06,subwayRed,-120,10.05,z-8.54,g);
+  g.traverse(o=>o.castShadow=true);
+ }
+ // MTA-style station marker above the sidewalk.
+ const sign=M('#123d70',.35,.25),white=M('#f5f4ed',.45);
+ B(.18,5,.18,steel,-108,2.5,0);
+ B(1.7,1.15,.18,sign,-108,5.3,0);
+ B(1.25,.08,.2,white,-108,5.3,.11);
+ mesh(new THREE.CircleGeometry(.24,24),white,-108,5.3,.13);
+}
 // joystick: steer, walk and fly with one thumb
 const pad=document.createElement('div'),knob=document.createElement('div');
 pad.style.cssText='position:fixed;left:calc(18px + env(safe-area-inset-left,0px));bottom:16px;z-index:2;width:136px;height:136px;border-radius:50%;background:#0006;border:2px solid #fff6;touch-action:none';
