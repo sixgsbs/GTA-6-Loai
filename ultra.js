@@ -298,7 +298,10 @@ function drawMap() {
     mg.fillRect(i * 120 - w / 2, -489, w, 978);
     mg.fillRect(-489, i * 120 - w / 2, 978, w);
   }
-  // Golden Gate Bridge deck and suspension towers, shown when the player is nearby.\n  mg.fillStyle = '#c65b47'; mg.fillRect(-5, -815, 10, 320);\n  mg.fillStyle = '#f4c36a'; mg.fillRect(-10, -730, 20, 4); mg.fillRect(-10, -585, 20, 4);\n  mg.fillStyle = '#ffc83d';
+  // Golden Gate Bridge deck and suspension towers, shown when the player is nearby.
+  mg.fillStyle = '#c65b47'; mg.fillRect(-5, -815, 10, 320);;
+  mg.fillStyle = '#f4c36a'; mg.fillRect(-10, -730, 20, 4); mg.fillRect(-10, -585, 20, 4);;
+  mg.fillStyle = '#ffc83d';
   mg.beginPath(); mg.arc(0, -28, 16, 0, 7); mg.fill();
   mg.fillStyle = '#4dff88';
   friends.forEach(f => { mg.beginPath(); mg.arc(f.g.position.x, f.g.position.z, 15, 0, 7); mg.fill(); });
