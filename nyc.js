@@ -193,3 +193,21 @@ camera=dt=>{camera4(dt);
  camera=dt=>{updatePedestrians(dt,time);updateArcade(dt,time);baseCamera(dt)};
  // Only the designated practice targets react to the fictional energy shots.
 }
+
+/* In-game quick guide */
+{
+ const previousShow=show;
+ show=p=>{
+  previousShow(p);
+  btn('nav','Help',()=>show('Help'),p==='Help');
+  if(p==='Help'){
+   note('NEW YORK LIFE — QUICK GUIDE');
+   note('Drive: use the left/right controls and Gas. Brake reverses when stopped. Drift helps you turn sharply.');
+   note('Explore: stop the car and tap Get out. Use the left joystick to walk. Tap Get in near a vehicle; F also works.');
+   note('Fly: walk close to the jet and tap the action button. Use Thrust and Slow, plus the ▲ ▼ controls to climb and descend.');
+   note('Friends: open Friends, host a room, then share the six-character code or invite link. Your friend joins with that code.');
+   note('Arcade range: while walking, use the weapon button to cycle blasters, FIRE to hit glowing targets, and RELOAD when needed. Q switches and T reloads.');
+   note('Mobile tip: turn your phone sideways and choose Low graphics if the game feels slow.');
+  }
+ };
+}
