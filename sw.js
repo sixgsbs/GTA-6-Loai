@@ -1,4 +1,4 @@
-const CACHE='sf-life-shell-v1';
+const CACHE='sf-life-shell-v2';
 const CORE=['./','./index.html','./style.css','./game.js','./friends.js','./cars.js','./player.js','./plane.js','./skins.js','./upgrade.js','./san-francisco.js','./supercars.js','./ultra.js','./manifest.json','./icon.svg'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(CORE)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
