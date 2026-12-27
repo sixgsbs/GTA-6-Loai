@@ -1,0 +1,25 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>New York Life</title>
+<meta name="claude:search" content="A 3D open-world driving and flying game in a New York-inspired city. Drive, walk, fly a jet and ride together with friends.">
+<link rel="stylesheet" href="style.css"></head><body>
+<div id="hud"><div id="spd">0</div><div id="gear">km/h, gear N</div></div>
+<div class="p" id="l"><button data-k="L" aria-label="Steer left">◀</button><button data-k="R" aria-label="Steer right">▶</button></div>
+<div class="p" id="r"><button data-k="H">Drift</button><button data-k="V">Rev</button><button data-k="B">Brake</button><button data-k="G" style="height:96px">Gas</button></div>
+<div class="p" id="t"><button id="cb">Cam</button><button id="pb" aria-label="Pause">II</button></div>
+<div id="menu"><h1>NEW YORK LIFE</h1><div id="nav"></div><div id="pane"></div></div>
+<div id="err" role="alert" style="display:none;position:fixed;left:12px;right:12px;bottom:12px;z-index:4;background:#8a1f1f;padding:12px;border-radius:12px"></div>
+<script>addEventListener('error',e=>{const d=document.getElementById('err');d.style.display='block';d.textContent=window.THREE?'The game stopped: '+e.message:'The 3D library did not load. Check your internet connection and reload.'})</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="game.js"></script>
+<script src="friends.js"></script>
+<script src="cars.js"></script>
+<script src="player.js"></script>
+<script src="plane.js"></script>
+<script src="skins.js"></script>
+<script src="upgrade.js"></script>
+<script src="nyc.js"></script>
+<script src="supercars.js"></script>
+<script src="ultra.js"></script>
+</body></html>
