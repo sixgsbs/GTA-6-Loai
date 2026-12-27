@@ -1,5 +1,38 @@
-// Ultra: rainy neon New York, optimized wet reflections, crowds, top-left minimap, RPM gauge, detailed Thobe+Shemagh skins, Roblox-style swipe look + character turn, and Image-Based Lighting (IBL)
+// Ultra: rainy neon New York, optimized wet reflections, crowds, top-left minimap, RPM gauge,
+// realistic fabric Thobe+Shemagh skins, carbon/clearcoat supercar & jet material upgrades,
+// Roblox-style swipe look + character turn, and Image-Based Lighting (IBL)
 let wet = false, hiss;
+
+// Procedural carbon-fiber weave texture for supercar aero parts (splitters, wings, diffusers)
+const carbonTex = tex(64, 64, g => {
+  g.fillStyle = '#0c0d10'; g.fillRect(0, 0, 64, 64);
+  for (let y = 0; y < 64; y += 8) for (let x = 0; x < 64; x += 8) {
+    const alt = ((x + y) / 8) % 2 === 0;
+    g.fillStyle = alt ? '#1f2228' : '#121418';
+    g.fillRect(x, y, 7, 3);
+    g.fillStyle = alt ? '#121418' : '#252830';
+    g.fillRect(x, y + 4, 7, 3);
+  }
+}, 4, 4);
+const carbonMat = new THREE.MeshPhysicalMaterial({
+  map: carbonTex, roughness: 0.28, metalness: 0.45, clearcoat: 0.9, clearcoatRoughness: 0.08, envMapIntensity: 1.8
+});
+
+// Subtle woven cotton drape texture for Thobe robes
+const robeTex = tex(128, 256, g => {
+  g.fillStyle = '#ffffff'; g.fillRect(0, 0, 128, 256);
+  // Vertical fabric folds / light & shadow pleats
+  for (let x = 0; x < 128; x++) {
+    const f = Math.sin(x * 0.29) * 0.5 + Math.sin(x * 0.13) * 0.3;
+    const v = Math.max(216, Math.min(255, Math.round(244 + f * 16)));
+    g.fillStyle = `rgb(${v},${v},${v})`;
+    g.fillRect(x, 0, 1, 256);
+  }
+  // Fine horizontal cotton weave
+  g.fillStyle = 'rgba(0,0,0,0.03)';
+  for (let y = 0; y < 256; y += 4) g.fillRect(0, y, 128, 1);
+}, 1, 1);
+
 const adTex = (t, a, b) => tex(256, 384, g => {
   const q = g.createLinearGradient(0, 0, 256, 384);
   q.addColorStop(0, a); q.addColorStop(1, b);
@@ -43,6 +76,46 @@ const boards = [
   inst(unit, facade(0, 2, 2), low);
 }
 
+// Upgrade supercar & jet materials to realistic clearcoat, carbon fiber, deep glass & metallic aviation finish
+function polishVehicle(group, isJet) {
+  if (!group) return;
+  group.traverse(o => {
+    if (!o.isMesh || !o.material) return;
+    const m = o.material;
+    if (isJet) {
+      if (m.color && m.color.r > 0.7 && m.color.g > 0.7 && m.color.b > 0.7) {
+        m.roughness = 0.16; m.metalness = 0.72; m.envMapIntensity = 2.0; m.needsUpdate = true;
+      } else if (m.color && m.color.r < 0.15 && m.color.g < 0.15 && m.color.b < 0.25) {
+        m.roughness = 0.04; m.metalness = 0.95; m.envMapIntensity = 2.4; m.needsUpdate = true;
+      }
+      return;
+    }
+    if (!m.emissiveIntensity && m.color && m.color.r < 0.04 && m.color.g < 0.04 && m.color.b < 0.045 && o.geometry && o.geometry.type === 'BoxGeometry') {
+      o.material = carbonMat;
+    } else if (m.isMeshPhysicalMaterial) {
+      m.clearcoat = 1.0; m.clearcoatRoughness = 0.025; m.roughness = 0.18; m.metalness = 0.85; m.envMapIntensity = 2.25; m.needsUpdate = true;
+    }
+  });
+}
+if (typeof parked !== 'undefined') parked.forEach(r => { if (r.kind && r.parts) r.parts.forEach(p => polishVehicle(p, false)); });
+if (typeof makeSuper === 'function') {
+  const makeSuperPolished0 = makeSuper;
+  makeSuper = k => { const g = makeSuperPolished0(k); polishVehicle(g, false); return g; };
+}
+if (typeof jet !== 'undefined') {
+  polishVehicle(jet, true);
+  const abMat = new THREE.MeshBasicMaterial({ color: 0x3fa9ff, transparent: true, opacity: 0.78, blending: THREE.AdditiveBlending, depthWrite: false, side: 2 });
+  const abCones = [-3, 3].map(x => {
+    const c = mesh(new THREE.ConeGeometry(0.32, 2.8, 12, 1, true), abMat, x, 1.15, -1.6, jet);
+    c.rotation.x = Math.PI / 2; c.visible = false; return c;
+  });
+  jet.userData.ab = abCones;
+}
+if (typeof paint !== 'undefined') { paint.roughness = 0.12; paint.metalness = 0.82; paint.envMapIntensity = 2.2; }
+if (typeof glass !== 'undefined') { glass.roughness = 0.03; glass.metalness = 0.96; glass.envMapIntensity = 2.5; }
+if (typeof superTint !== 'undefined') { superTint.roughness = 0.03; superTint.metalness = 0.96; superTint.envMapIntensity = 2.5; }
+if (typeof corvetteTint !== 'undefined') { corvetteTint.roughness = 0.03; corvetteTint.metalness = 0.96; corvetteTint.envMapIntensity = 2.6; }
+
 // Pedestrians on the avenue, with umbrellas in rain
 const crowd = (g, m, n = 60) => { const o = new THREE.InstancedMesh(g, m, n); o.frustumCulled = false; scene.add(o); return o; };
 const coats = crowd(new THREE.CylinderGeometry(.2, .3, .85, 8), M('#2a2f3a', .55));
@@ -83,7 +156,7 @@ const sheet = mesh(new THREE.PlaneGeometry(160, 160), new THREE.ShaderMaterial({
 float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5);}
 float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+1.),f.x),f.y);}
 void main(){float p=n(w.xz*.16)*.7+n(w.xz*.7)*.3;vec4 u=v;u.xy+=(vec2(n(w.xz*5.+t*3.),n(w.xz*5.-t*3.))-.5)*mix(.032,.004,p)*v.w;
-float k=mix(.16,.68,smoothstep(.42,.66,p))*(1.-smoothstep(45.,85.,distance(w,cameraPosition)));gl_FragColor=vec4(texture2DProj(map,u).rgb*k,1.);}`
+float k=mix(.16,.72,smoothstep(.42,.66,p))*(1.-smoothstep(45.,85.,distance(w,cameraPosition)));gl_FragColor=vec4(texture2DProj(map,u).rgb*k,1.);}`
 }), 0, .1, 0);
 sheet.rotation.x = -Math.PI / 2; sheet.visible = false;
 
@@ -114,22 +187,24 @@ setQ = q => {
   const on = q == 'Ultra' || (wet && q == 'High');
   if (on !== wet) { wet = on; setTime(on ? 'Night' : 'Sunset'); }
   rain.visible = on; sheet.visible = q == 'Ultra';
-  road.roughness = on ? .32 : 1; road.envMapIntensity = on ? 2.1 : 1;
-  ren.toneMappingExposure = on ? 1.18 : 1;
+  road.roughness = on ? .32 : 1; road.envMapIntensity = on ? 2.2 : 1;
+  ren.toneMappingExposure = on ? 1.24 : 1.08;
 };
 
-// Detailed red-and-white woven shemagh/ghutra texture matching reference sheet
-const shemaghTex = tex(128, 128, g => {
-  g.fillStyle = '#f8f5ef'; g.fillRect(0, 0, 128, 128);
-  g.fillStyle = '#b91c22';
-  for (let y = 0; y < 128; y += 8) {
-    for (let x = 0; x < 128; x += 8) {
-      if (((x + y) / 8) % 2 === 0) g.fillRect(x, y, 5, 5);
-      else { g.fillStyle = '#d14348'; g.fillRect(x + 2, y + 2, 2, 2); g.fillStyle = '#b91c22'; }
+// High-detail woven red-and-white shemagh/ghutra texture
+const shemaghTex = tex(256, 256, g => {
+  g.fillStyle = '#f8f5ef'; g.fillRect(0, 0, 256, 256);
+  for (let y = 0; y < 256; y += 8) {
+    for (let x = 0; x < 256; x += 8) {
+      const parity = ((x + y) / 8) % 2 === 0;
+      g.fillStyle = parity ? '#b81920' : '#d84a4e';
+      g.fillRect(x + (parity ? 0 : 2), y + (parity ? 0 : 2), parity ? 5 : 3, parity ? 5 : 3);
     }
   }
-  g.fillStyle = '#8e1116';
-  g.fillRect(0, 58, 128, 4); g.fillRect(58, 0, 4, 128);
+  g.fillStyle = '#8b1015';
+  g.fillRect(0, 118, 256, 6); g.fillRect(118, 0, 6, 256);
+  g.fillStyle = 'rgba(0,0,0,0.06)';
+  for (let x = 0; x < 256; x += 32) g.fillRect(x, 0, 2, 256);
 }, 2, 2);
 
 Object.assign(LOOKS, {
@@ -141,34 +216,53 @@ Object.assign(LOOKS, {
 });
 
 {
-  const clothMat = M('#ffffff', .82, 0, { map: shemaghTex, side: 2 });
-  const ink = M('#0a0a0a', .55), beard = M('#1b130e', 1), strap = M('#4a2f1c', .6), buttonMat = M('#d4d2cc', .4);
+  const clothMat = M('#ffffff', .88, 0, { map: shemaghTex, side: 2 });
+  const ink = M('#0a0a0a', .38, .15), beard = M('#1b130e', .92), strap = M('#4a2f1c', .55);
+  const buttonMat = M('#dedbd2', .28, .25), eyeMat = M('#111', .2), shoeMat = M('#151517', .32, .25);
   const robe = (tag, geo, y) => {
-    const o = mesh(geo, M('#ffffff', .74, 0, { side: 2 }), 0, y, 0, man);
+    const o = mesh(geo, M('#ffffff', .86, 0, { map: robeTex, side: 2 }), 0, y, 0, man);
     o.userData.r = 0;
     return prop(tag, o);
   };
   const add2 = (tag, geo, m, x, y, z) => prop(tag, mesh(geo, m, x, y, z, man));
   const box = (w, h0, d) => new THREE.BoxGeometry(w, h0, d);
-  const ball = (r, a = Math.PI) => new THREE.SphereGeometry(r, 18, 12, 0, 6.29, 0, a);
-  const ring = (r, t) => new THREE.TorusGeometry(r, t, 8, 28);
+  const ball = (r, a = Math.PI) => new THREE.SphereGeometry(r, 20, 14, 0, 6.29, 0, a);
+  const ring = (r, t) => new THREE.TorusGeometry(r, t, 10, 32);
 
-  // Flared full-length Thobe robe with realistic drape & collar placket
-  robe('Thobe', new THREE.LatheGeometry([
-    [.36, .04], [.34, .22], [.30, .52], [.25, .88], [.235, 1.18], [.225, 1.38]
-  ].map(p => new THREE.Vector2(...p)), 24), 0);
-  for (let b = 0; b < 3; b++) add2('Thobe', box(.024, .024, .02), buttonMat, 0, 1.41 - b * .09, .145);
+  // Realistic flared Thobe robe with sculpted drape folds & collar
+  const robeGeo = new THREE.LatheGeometry([
+    [.365, .04], [.35, .18], [.31, .46], [.26, .82], [.24, 1.16], [.23, 1.39], [.13, 1.48]
+  ].map(p => new THREE.Vector2(...p)), 32);
+  const rpAttr = robeGeo.attributes.position;
+  for (let i = 0; i < rpAttr.count; i++) {
+    const x = rpAttr.getX(i), y = rpAttr.getY(i), z = rpAttr.getZ(i);
+    const ang = Math.atan2(z, x);
+    const fold = Math.sin(ang * 7) * 0.012 * Math.max(0, 1 - y / 1.4);
+    rpAttr.setX(i, x + Math.cos(ang) * fold);
+    rpAttr.setZ(i, z + Math.sin(ang) * fold);
+  }
+  robeGeo.computeVertexNormals();
+  robe('Thobe', robeGeo, 0);
 
-  // Draped red-and-white shemagh
-  add2('Thobe', ball(.182, 1.56), clothMat, 0, 1.75, -.01);
-  add2('Thobe', box(.38, .64, .055), clothMat, 0, 1.45, -.175).rotation.x = .08;
+  // Collar rim, placket strip, and 3 buttons
+  add2('Thobe', ring(.095, .022), M('#f5f3ed', .8), 0, 1.485, .01).rotation.x = Math.PI / 2;
+  add2('Thobe', box(.045, .36, .018), M('#eceae4', .85), 0, 1.29, .215);
+  for (let b = 0; b < 3; b++) add2('Thobe', ball(.012), buttonMat, 0, 1.40 - b * .09, .228);
+
+  // Layered red-and-white shemagh (head dome, flowing back tail, folded shoulder drapes)
+  add2('Thobe', ball(.184, 1.56), clothMat, 0, 1.755, -.01);
+  add2('Thobe', box(.39, .68, .055), clothMat, 0, 1.43, -.175).rotation.x = .08;
   for (const s of [-1, 1]) {
-    add2('Thobe', box(.055, .48, .18), clothMat, s * .172, 1.52, -.03).rotation.z = -s * .08;
+    add2('Thobe', box(.055, .52, .19), clothMat, s * .174, 1.50, -.03).rotation.z = -s * .09;
+    add2('Thobe', box(.042, .014, .01), ink, s * .05, 1.755, .135);
+    add2('Thobe', ball(.012), eyeMat, s * .05, 1.73, .136);
+    add2('Thobe', box(.11, .06, .24), shoeMat, s * .11, .04, .04);
   }
-  for (const y of [1.842, 1.874]) {
-    add2('Thobe', ring(.156, .019), ink, 0, y, -.01).rotation.x = Math.PI / 2;
+  for (const y of [1.844, 1.876]) {
+    add2('Thobe', ring(.158, .02), ink, 0, y, -.01).rotation.x = Math.PI / 2;
   }
-  add2('Thobe', ball(.088), beard, 0, 1.645, .078);
+  add2('Thobe', ball(.09), beard, 0, 1.64, .078);
+  add2('Thobe', box(.072, .018, .025), beard, 0, 1.675, .135);
 
   // Night Agent gear
   add2('Night Agent', box(.07, .78, .03), strap, 0, 1.2, .135).rotation.z = .62;
@@ -243,7 +337,7 @@ wxBtn.onclick = () => {
   rain.visible = wet;
   sheet.visible = wet && cfg.q == 'Ultra';
   road.roughness = wet ? .32 : 1;
-  road.envMapIntensity = wet ? 2.1 : 1;
+  road.envMapIntensity = wet ? 2.2 : 1;
   wxBtn.textContent = wet ? 'Sunset' : 'Rain';
 };
 
@@ -259,6 +353,13 @@ camera = dt => {
   walkers(paused ? 0 : dt);
   rain.material.uniforms.t.value = sheet.material.uniforms.t.value = time;
   boards.forEach((m, i) => m.color.setScalar(.92 + .24 * Math.sin(time * (1 + i * .4) + i * 2)));
+  if (typeof jet !== 'undefined' && jet.userData.ab) {
+    const abOn = flying && !paused && (K.G || K.N);
+    jet.userData.ab.forEach(c => {
+      c.visible = abOn;
+      if (abOn) c.scale.set(1, 0.8 + R() * 0.6 + (K.N ? 0.6 : 0), 1);
+    });
+  }
   mm.style.display = gauge.style.display = paused ? 'none' : '';
   if (!paused) {
     drawMap();
@@ -286,14 +387,11 @@ ren.domElement.addEventListener('pointermove', e => {
   orbX = e.clientX; orbY = e.clientY;
   const sens = cfg.csen || 1;
   if (foot && !flying && !riding) {
-    // On foot: dragging left/right turns BOTH the camera and the player model
     pa -= dx * 0.0075 * sens;
     orbYaw = 0;
   } else {
-    // In car or jet: dragging left/right orbits the camera 360° around your ride
     orbYaw -= dx * 0.0065 * sens;
   }
-  // Up/down tilts the camera pitch smoothly
   orbPitch = Math.max(0.06, Math.min(1.22, orbPitch + dy * 0.0055 * sens));
   orbMoved = time; orbActive = true;
 });
@@ -359,7 +457,6 @@ function buildIBL(mode) {
     }
     g.fillStyle = skyG; g.fillRect(0, 0, w, h0);
 
-    // Bright sun / moon specular highlight
     const sx = mode === 'Sunset' ? w * 0.25 : w * 0.72;
     const sy = mode === 'Night' ? h0 * 0.22 : mode === 'Sunset' ? h0 * 0.44 : h0 * 0.24;
     const sg = g.createRadialGradient(sx, sy, 2, sx, sy, mode === 'Night' ? 42 : 76);
@@ -368,7 +465,6 @@ function buildIBL(mode) {
     sg.addColorStop(1, 'rgba(0,0,0,0)');
     g.fillStyle = sg; g.fillRect(0, 0, w, h0);
 
-    // Soft clouds for clearcoat reflection streaks
     if (mode !== 'Night') {
       g.fillStyle = mode === 'Sunset' ? 'rgba(255,180,120,0.22)' : 'rgba(255,255,255,0.26)';
       for (let i = 0; i < 18; i++) {
@@ -378,7 +474,6 @@ function buildIBL(mode) {
       }
     }
 
-    // Skyline silhouettes + neon billboard reflection panels along the horizon
     const neonCols = ['#00e5ff', '#ff2bd6', '#ff3b30', '#ffd000', '#35ff9a', '#6ea8ff'];
     for (let x = 0; x < w; x += 10) {
       const bh = 16 + ((Math.sin(x * 0.19) * 0.5 + 0.5) * 34);
@@ -416,8 +511,8 @@ setTime = t => {
   if (env) env.dispose();
   env = nextEnv;
   scene.environment = env.texture;
-  if (typeof paint !== 'undefined') paint.envMapIntensity = t === 'Night' ? 2.1 : 1.7;
-  if (typeof glass !== 'undefined') glass.envMapIntensity = t === 'Night' ? 2.2 : 1.6;
+  if (typeof paint !== 'undefined') paint.envMapIntensity = t === 'Night' ? 2.2 : 1.8;
+  if (typeof glass !== 'undefined') glass.envMapIntensity = t === 'Night' ? 2.5 : 1.8;
   if (typeof road !== 'undefined') road.envMapIntensity = wet ? 2.2 : 1.0;
 };
 setTime(cfg.time);
