@@ -1,4 +1,4 @@
-// Ultra: rainy neon New York, optimized wet reflections, crowds, top-left minimap, RPM gauge, detailed Thobe+Shemagh skins
+// Ultra: rainy neon New York, optimized wet reflections, crowds, top-left minimap, RPM gauge, detailed Thobe+Shemagh skins, Roblox-style free-look camera
 let wet = false, hiss;
 const adTex = (t, a, b) => tex(256, 384, g => {
   const q = g.createLinearGradient(0, 0, 256, 384);
@@ -271,3 +271,55 @@ camera = dt => {
 };
 
 setTime(cfg.time); show(page);
+
+// Roblox-style free look camera: swipe/drag anywhere on the canvas to orbit 360°
+let orbYaw = 0, orbPitch = 0.28, orbDist = 1, orbId = null, orbX = 0, orbY = 0, orbMoved = 0, orbActive = false;
+ren.domElement.style.touchAction = 'none';
+ren.domElement.addEventListener('pointerdown', e => {
+  if (paused || orbId !== null) return;
+  orbId = e.pointerId; orbX = e.clientX; orbY = e.clientY;
+  ren.domElement.setPointerCapture(orbId);
+});
+ren.domElement.addEventListener('pointermove', e => {
+  if (e.pointerId !== orbId) return;
+  const dx = e.clientX - orbX, dy = e.clientY - orbY;
+  orbX = e.clientX; orbY = e.clientY;
+  orbYaw -= dx * 0.0065 * (cfg.csen || 1);
+  orbPitch = Math.max(0.06, Math.min(1.22, orbPitch + dy * 0.005 * (cfg.csen || 1)));
+  orbMoved = time; orbActive = true;
+});
+const endOrb = e => { if (e.pointerId === orbId) orbId = null; };
+ren.domElement.addEventListener('pointerup', endOrb);
+ren.domElement.addEventListener('pointercancel', endOrb);
+ren.domElement.addEventListener('wheel', e => {
+  if (paused) return;
+  orbDist = Math.max(0.55, Math.min(2.2, orbDist + e.deltaY * 0.001));
+}, { passive: true });
+const camReset0 = $('cb').onclick;
+$('cb').onclick = () => { orbYaw = 0; orbPitch = 0.28; orbDist = 1; orbActive = false; if (camReset0) camReset0(); };
+
+const camera7 = camera;
+camera = dt => {
+  camera7(dt);
+  if (paused || (!foot && !flying && cfg.cam !== 0) || (typeof dead !== 'undefined' && dead > 0 && flying)) return;
+  if (!orbActive) return;
+  // Gently re-center behind the car only while driving fast and not dragging
+  const moving = !foot && !flying && !riding && Math.hypot(vx, vz) > 12;
+  if (orbId === null && moving && time - orbMoved > 2.2) {
+    orbYaw *= Math.exp(-0.6 * dt);
+    if (Math.abs(orbYaw) < 0.01) orbYaw = 0;
+  }
+  const rv = riding && vehicle(riding);
+  const target = rv ? rv[0].position : flying ? jet.position : foot ? man.position : car.position;
+  const baseYaw = rv ? rv[0].rotation.y : flying ? jy : foot ? pa : h;
+  const baseDist = (flying ? 19 : foot && !rv ? 5.2 : 7.8) * orbDist;
+  const ang = baseYaw + orbYaw;
+  const flatD = Math.cos(orbPitch) * baseDist;
+  want.set(
+    target.x - Math.sin(ang) * flatD,
+    Math.max(0.45, target.y + (foot && !rv ? 1.35 : flying ? 2.2 : 1.15) + Math.sin(orbPitch) * baseDist),
+    target.z - Math.cos(ang) * flatD
+  );
+  cam.position.lerp(want, 1 - Math.exp(-14 * dt));
+  cam.lookAt(look.set(target.x, target.y + (foot && !rv ? 1.25 : flying ? 1.8 : 1.05), target.z));
+};
