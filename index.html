@@ -9,7 +9,11 @@
 <div class="p" id="t"><button id="cb">Cam</button><button id="pb" aria-label="Pause">II</button></div>
 <div id="menu"><h1>NEW YORK LIFE</h1><div id="nav"></div><div id="pane"></div></div>
 <div id="err" role="alert" style="display:none;position:fixed;left:12px;right:12px;bottom:12px;z-index:4;background:#8a1f1f;padding:12px;border-radius:12px"></div>
-<script>addEventListener('error',e=>{const msg=String(e.message||'');if(msg.includes('window.__firefox__.reader')||msg.includes('__firefox__'))return;const d=document.getElementById('err');d.style.display='block';d.textContent=window.THREE?'The game stopped: '+msg:'The 3D library did not load. Check your internet connection and reload.'})</script>
+<script>
+(()=>{const injected=e=>{const s=[e&&e.message,e&&e.filename,e&&e.reason&&e.reason.message].join(' ');return /__firefox__|moz-extension:|safari-web-extension:|chrome-extension:|browser-extension:/i.test(s)};
+addEventListener('error',e=>{if(injected(e)){e.preventDefault();e.stopImmediatePropagation();return}const d=document.getElementById('err');if(!d)return;d.style.display='block';d.textContent=window.THREE?'The game stopped: '+String(e.message||'Unknown error'):'The 3D library did not load. Check your internet connection and reload.'},true);
+addEventListener('unhandledrejection',e=>{if(injected(e)){e.preventDefault();e.stopImmediatePropagation()}},true);
+})();</script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" crossorigin="anonymous"></script>
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script src="game.js"></script>
