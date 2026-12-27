@@ -19,7 +19,7 @@ function receive(d){
   g.position.set(d.x,0,d.z);scene.add(g);friends.set(d.id,f={g,m});
  }
  if(window.seen)seen(f,d);
- f.d=d;f.at=performance.now();if(f.m)f.m.color.setHex(d.c);
+ f.d=d;f.e=d.e||null;f.at=performance.now();if(f.m)f.m.color.setHex(d.c);
 }
 function wire(c){
  c.on('open',()=>{
@@ -45,7 +45,7 @@ function connect(host,code){
  conns=[];for(const id of [...friends.keys()])drop(id);
  hosting=host;room=code;connecting=true;say('Connecting to the PeerJS service…');
  // Use PeerJS Cloud defaults (HTTPS page => secure WSS on port 443).
- const p=peer=new Peer(host?peerId(room):undefined);
+ const p=peer=new Peer(host?peerId(room):undefined,{host:'0.peerjs.com',port:443,path:'/',secure:true,debug:1,config:{iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'},{urls:'stun:stun2.l.google.com:19302'},{urls:'stun:stun.cloudflare.com:3478'}]}});
  let opened=false;
  const serverTimer=setTimeout(()=>{
   if(p===peer&&!opened){connecting=false;say('Could not reach the multiplayer service. Check that this network allows secure connections and retry.');}
