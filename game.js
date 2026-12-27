@@ -267,8 +267,40 @@ function resize(){cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()
 // loop
 let h=0,vx=0,vz=0,steer=0,time=0,last=performance.now(),frames=0,ft=0;const P=car.position;P.set(5,0,180);h=Math.PI;
 const want=new V(),look=new V(),spot=new V(1e4,0,0);let prev=-1;
-function collapseBuilding(b){if(b.destroyed||!b.mesh)return;b.destroyed=true;destroyedSolids.add(b.obstacle);const o=new THREE.Object3D();o.position.set(b.x,b.h/2,b.z);o.scale.set(0,0,0);o.updateMatrix();b.mesh.setMatrixAt(b.index,o.matrix);b.mesh.instanceMatrix.needsUpdate=true;const mat=b.s.m.clone();mat.vertexColors=false;for(let i=0;i<12&&collapseDebris.length<120;i++){const sx=2+R()*3,sy=2+R()*5,sz=2+R()*3,part=B(sx,sy,sz,mat,b.x+(R()-.5)*b.w,b.h*(.15+R()*.8),b.z+(R()-.5)*b.d);part.castShadow=true;collapseDebris.push({o:part,v:new V((R()-.5)*18,5+R()*18,(R()-.5)*18),spin:new V(R()*5,R()*5,R()*5),life:8+R()*5})}}
-function updateCollapse(dt){for(let i=collapseDebris.length-1;i>=0;i--){const p=collapseDebris[i];p.life-=dt;p.v.y-=22*dt;p.o.position.addScaledVector(p.v,dt);p.o.rotation.x+=p.spin.x*dt;p.o.rotation.y+=p.spin.y*dt;p.o.rotation.z+=p.spin.z*dt;if(p.o.position.y<.5){p.o.position.y=.5;p.v.y=Math.abs(p.v.y)*.22;p.v.x*=.72;p.v.z*=.72;p.spin.multiplyScalar(.55)}if(p.life<=0){scene.remove(p.o);p.o.geometry.dispose();collapseDebris.splice(i,1)}}}
+function collapseBuilding(b){
+ if(b.destroyed||!b.mesh)return;
+ b.destroyed=true;b.falling=true;b.fall=0;
+ b.dir=new V(P.x-b.x,0,P.z-b.z);if(b.dir.lengthSq()<.01)b.dir.set(1,0,0);b.dir.normalize();
+ destroyedSolids.add(b.obstacle);
+}
+function breakBuilding(b){
+ const o=new THREE.Object3D();o.position.set(b.x,b.h/2,b.z);o.scale.set(0,0,0);o.updateMatrix();
+ b.mesh.setMatrixAt(b.index,o.matrix);b.mesh.instanceMatrix.needsUpdate=true;
+ const mat=b.s.m.clone();mat.vertexColors=false;
+ for(let i=0;i<10&&collapseDebris.length<150;i++){
+  const sx=2+R()*3,sy=2+R()*4,sz=2+R()*3;
+  const part=B(sx,sy,sz,mat,b.x+(R()-.5)*b.w,b.h*(.12+R()*.78),b.z+(R()-.5)*b.d);
+  part.castShadow=true;
+  collapseDebris.push({o:part,v:new V(b.dir.x*(5+R()*8)+(R()-.5)*8,4+R()*13,b.dir.z*(5+R()*8)+(R()-.5)*8),spin:new V(R()*5,R()*5,R()*5),life:7+R()*4});
+ }
+}
+function updateCollapse(dt){
+ for(const b of buildingList){
+  if(!b.falling||b.broken)continue;
+  b.fall=Math.min(1.42,b.fall+dt*1.25);
+  const q=new THREE.Quaternion().setFromAxisAngle(new V(-b.dir.z,0,b.dir.x),b.fall);
+  const center=new V(0,b.h/2,0).applyQuaternion(q).add(new V(b.x,0,b.z));
+  const o=new THREE.Object3D();o.position.copy(center);o.quaternion.copy(q);o.scale.set(b.w,b.h,b.d);o.updateMatrix();
+  b.mesh.setMatrixAt(b.index,o.matrix);b.mesh.instanceMatrix.needsUpdate=true;
+  if(b.fall>=1.42){b.broken=true;breakBuilding(b)}
+ }
+ for(let i=collapseDebris.length-1;i>=0;i--){
+  const p=collapseDebris[i];p.life-=dt;p.v.y-=22*dt;p.o.position.addScaledVector(p.v,dt);
+  p.o.rotation.x+=p.spin.x*dt;p.o.rotation.y+=p.spin.y*dt;p.o.rotation.z+=p.spin.z*dt;
+  if(p.o.position.y<.5){p.o.position.y=.5;p.v.y=Math.abs(p.v.y)*.2;p.v.x*=.7;p.v.z*=.7;p.spin.multiplyScalar(.5)}
+  if(p.life<=0){scene.remove(p.o);p.o.geometry.dispose();collapseDebris.splice(i,1)}
+ }
+}
 function physics(dt){
  steer+=((K.x?-K.x:(K.L?1:0)-(K.R?1:0))-steer)*Math.min(1,dt*7*cfg.ssen);
  let fx=Math.sin(h),fz=Math.cos(h),f=vx*fx+vz*fz;
