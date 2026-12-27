@@ -1,4 +1,4 @@
-// Ultra: rainy neon New York, optimized wet reflections, crowds, top-left minimap, RPM gauge,
+// Ultra: rainy neon San Francisco, optimized wet reflections, crowds, minimap, RPM gauge,
 // realistic fabric Thobe+Shemagh skins, carbon/clearcoat supercar & jet material upgrades,
 // Roblox-style swipe look + character turn, and Image-Based Lighting (IBL)
 let wet = false, hiss;
@@ -42,12 +42,12 @@ const adTex = (t, a, b) => tex(256, 384, g => {
   g.fillStyle = '#fff'; g.font = '900 44px system-ui'; g.textAlign = 'center'; g.fillText(t, 128, 320);
 });
 const boards = [
-  ['BROADWAY', '#ff1f4b', '#3a0010'],
+  ['MARKET ST', '#ff1f4b', '#3a0010'],
   ['NEON', '#00e5ff', '#062a5c'],
   ['LIVE 24/7', '#ff2bd6', '#24004a'],
   ['DREAM', '#ffb300', '#7a1500'],
   ['METRO', '#35ff9a', '#00343a'],
-  ['TIMES SQ', '#e8efff', '#3556a8']
+  ['PIER 39', '#e8efff', '#3556a8']
 ].map(([t, a, b]) => new THREE.MeshBasicMaterial({ map: adTex(t, a, b) }));
 
 {
@@ -148,7 +148,7 @@ const rain = new THREE.LineSegments(rainGeo, new THREE.ShaderMaterial({
 }));
 rain.frustumCulled = false; rain.visible = false; scene.add(rain);
 
-// Optimized wet street puddles reflecting Times Square neon
+// Optimized wet street puddles reflecting San Francisco neon
 const wetRT = new THREE.WebGLRenderTarget(256, 256); wetRT.texture.encoding = THREE.sRGBEncoding;
 const sheet = mesh(new THREE.PlaneGeometry(160, 160), new THREE.ShaderMaterial({
   transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
