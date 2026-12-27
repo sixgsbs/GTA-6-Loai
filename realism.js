@@ -6,7 +6,7 @@ for(const[f,a]of[[8,.5],[16,.3],[64,.2]]){const g=[...Array(f*f)].map(Math.rando
 for(let y=0;y<N;y++)for(let x=0;x<N;x++){const u=x*f/N,v=y*f/N,i=u|0,j=v|0,p=at(i,j)+(at(i+1,j)-at(i,j))*(u-i),q=at(i,j+1)+(at(i+1,j+1)-at(i,j+1))*(u-i);H[y*N+x]+=a*(p+(q-p)*(v-j))}}
 const h=(x,y)=>H[((y+N)%N)*N+(x+N)%N];
 const make=fn=>{const c=document.createElement('canvas');c.width=c.height=N;const x=c.getContext('2d'),d=x.createImageData(N,N);for(let j=0;j<N;j++)for(let i=0;i<N;i++)d.data.set([...fn(i,j),255],(j*N+i)*4);x.putImageData(d,0,0);const t=new T.CanvasTexture(c);t.wrapS=t.wrapT=T.RepeatWrapping;return t};
-const grey=base=>make((i,j)=>{const v=base+h(i,j)*(255-base);return[v,v,v]}),albedo=grey(100),rough=grey(140);
+const grey=base=>make((i,j)=>{const v=base+h(i,j)*(255-base);return[v,v,v]}),albedo=grey(100),pores=grey(205),rough=grey(140);
 const normal=make((i,j)=>{const x=(h(i-1,j)-h(i+1,j))*5,y=(h(i,j+1)-h(i,j-1))*5,l=Math.hypot(x,y,1);return[(x/l+1)*127,(y/l+1)*127,(1/l+1)*127]});
 const soft=rgb=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),g=x.createRadialGradient(32,32,4,32,32,32);g.addColorStop(0,`rgba(${rgb},.7)`);g.addColorStop(1,`rgba(${rgb},0)`);x.fillStyle=g;x.fillRect(0,0,64,64);return new T.CanvasTexture(c)};
 const dark=soft('0,0,0'),ao=(w,d,y,p)=>{const m=new T.Mesh(new T.PlaneGeometry(w,d),new T.MeshBasicMaterial({map:dark,transparent:true,depthWrite:false}));m.rotation.x=-P/2;m.position.y=y;p.add(m);return m};
@@ -31,7 +31,7 @@ box(.1,.6,.7,c,s*w,t==1?2.65:1.7,t==2?-3.6:0,g);
 const col=s>0?0xff0000:0x00ff00;ball(.1,col,s*w,t==1?2.45:1.5,t==2?-3.2:.9,g,{emissive:col})}
 return g};
 const human0=human;human=(k,lite)=>{const g=human0(k,lite),s=SK[k]||SK[0];
-g.traverse(o=>{if(o.isMesh){o.material.normalMap=normal;o.material.normalScale.set(.3,.3)}});
+g.traverse(o=>{if(o.isMesh){o.material.normalMap=normal;o.material.normalScale.set(.3,.3);if(o.material.color.getHex()===(SK[k]||SK[0])[3]){o.material.map=pores;o.material.roughness=.55}}});
 if(!lite){for(const x of[-.25,.25])ball(.055,s[3],x,2.02,0,g);
 mesh(new T.TorusGeometry(.14,.045,6,16),s[1],0,1.74,0,g).rotation.x=P/2;
 box(.03,.6,.03,0xbbbbbb,0,1.36,.245,g);ao(1.3,1.3,.16,g)}return g};
