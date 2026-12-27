@@ -90,3 +90,103 @@ camera=dt=>{camera4(dt);
  const v=riding&&vehicle(riding);
  if(v&&!paused){man.visible=true;sitIn(man,v,seat);const o=v[0],a=o.rotation.y,air=v[1]=='jet',far=air?19:8;cam.position.lerp(want.set(o.position.x-Math.sin(a)*far,o.position.y+(air?6:3),o.position.z-Math.cos(a)*far),1-Math.exp(-6*dt));cam.lookAt(look.set(o.position.x,o.position.y+1.5,o.position.z))}
  if(riding||rideable()!==undefined){use.textContent=riding?'Get out':'Ride';use.style.visibility=''}};
+
+/* Lightweight pedestrians + harmless arcade blaster training */
+{
+ const npcShirts=['#d94b42','#2d78a8','#e0a52f','#5b9b6a','#72549b','#e7e1d5','#333b48'];
+ const npcPants=['#25354b','#343434','#5a4638','#334c3c'];
+ const npcs=[];
+ for(let i=0;i<24;i++){
+  const g=new THREE.Group(),shirt=M(npcShirts[i%npcShirts.length],.86),pants=M(npcPants[i%npcPants.length],.9),skin=M(i%4===0?'#9a684d':i%3===0?'#e0b28c':'#c68e6a',.9),hair=M(i%3===0?'#1b1715':'#493326',.95),shoe=M('#20242b',.85);
+  B(.42,.58,.25,shirt,0,1.22,0,g);B(.38,.48,.22,pants,0,.7,0,g);
+  mesh(new THREE.SphereGeometry(.145,10,8),skin,0,1.72,0,g);
+  mesh(new THREE.SphereGeometry(.15,10,6,0,6.28,0,1.4),hair,0,1.77,-.015,g);
+  const limbs=[];
+  for(const x of[-.14,.14]){
+   const leg=new THREE.Group();leg.position.set(x,.48,0);g.add(leg);
+   B(.13,.5,.14,pants,0,-.24,0,leg);B(.16,.1,.25,shoe,0,-.49,.045,leg);limbs.push(leg);
+  }
+  for(const x of[-.27,.27]){
+   const arm=new THREE.Group();arm.position.set(x,1.43,0);g.add(arm);
+   B(.13,.48,.14,shirt,0,-.22,0,arm);mesh(new THREE.SphereGeometry(.075,8,6),skin,0,-.48,0,arm);limbs.push(arm);
+  }
+  g.traverse(o=>{if(o.isMesh)o.castShadow=false});
+  const axis=i%2,dir=i%4<2?1:-1,lane=(i%6)-3;
+  const p=-48+(i*37)%96;
+  g.position.set(axis?lane*120+13:p,0,axis?p:lane*120+13);
+  scene.add(g);npcs.push({g,limbs,axis,dir,lane,p,speed:1.15+(i%5)*.22,phase:i});
+ }
+ function updatePedestrians(dt,t){
+  for(const n of npcs){
+   n.p+=n.dir*n.speed*dt;
+   if(n.p>48){n.p=48;n.dir=-1}else if(n.p< -48){n.p=-48;n.dir=1}
+   if(n.axis)n.g.position.set(n.lane*120+13,0,n.p);
+   else n.g.position.set(n.p,0,n.lane*120+13);
+   n.g.rotation.y=n.axis?(n.dir>0?0:Math.PI):(n.dir>0?Math.PI/2:-Math.PI/2);
+   const step=Math.sin(t*5+n.phase)*.42*n.speed;
+   n.limbs[0].rotation.x=step;n.limbs[1].rotation.x=-step;
+   n.limbs[2].rotation.x=-step*.55;n.limbs[3].rotation.x=step*.55;
+   const near=Math.hypot(n.g.position.x-P.x,n.g.position.z-P.z);
+   if(near<5){n.g.rotation.y=Math.atan2(n.g.position.x-P.x,n.g.position.z-P.z)}
+  }
+ }
+ // Bright floating practice targets; pedestrians are never weapon targets.
+ const targetMat=M('#35d9ff',.24,.25,{emissive:C('#00aaff'),emissiveIntensity:1.8});
+ const targetRing=M('#f4f6ff',.3,.7,{emissive:C('#ffffff'),emissiveIntensity:.6});
+ const targets=[];
+ for(let i=0;i<6;i++){
+  const g=new THREE.Group(),orb=mesh(new THREE.SphereGeometry(.72,14,10),targetMat,0,0,0,g);
+  mesh(new THREE.TorusGeometry(1,.07,7,24),targetRing,0,0,0,g);
+  g.position.set(330+(i%3)*5,2.2+(i%2)*1.5,340+Math.floor(i/3)*8);
+  scene.add(g);targets.push({g,orb,active:true,phase:i});
+ }
+ const weaponNames=['PULSE','FOAM','SPARK'];
+ const weaponColors=['#40dfff','#7dffb2','#ffca55'];
+ const props=[];
+ for(let i=0;i<3;i++){
+  const g=new THREE.Group(),body=M(weaponColors[i],.35,.3,{emissive:C(weaponColors[i]),emissiveIntensity:.35}),dark=M('#263343',.55,.45),glow=M('#ffffff',.25,.2,{emissive:C(weaponColors[i]),emissiveIntensity:1.2});
+  B(.22,.2,.62,body,0,0,0,g);B(.16,.3,.18,dark,0,-.2,-.08,g);
+  B(.1,.1,.25,glow,0,.015,.4,g);B(.3,.055,.18,dark,0,.13,-.05,g);
+  g.position.set(.34,1.32,.28);g.rotation.x=-.08;man.add(g);props.push(g);
+ }
+ let selectedWeapon=0,shots=[],lastShot=0,ammo=[12,8,20],reloadUntil=0;
+ const hud=document.createElement('div');
+ hud.style.cssText='position:fixed;right:14px;top:14px;z-index:5;display:none;gap:7px;align-items:center;font:700 12px system-ui;color:white;text-shadow:0 1px 4px #000';
+ const makeBtn=(label)=>{const b=document.createElement('button');b.textContent=label;b.style.cssText='border:1px solid #ffffff88;border-radius:12px;background:#111d;color:#fff;padding:10px 13px;font-weight:800;touch-action:manipulation';hud.appendChild(b);return b};
+ const weaponBtn=makeBtn('PULSE · 12');const fireBtn=makeBtn('FIRE');
+ document.body.appendChild(hud);
+ function selectWeapon(){selectedWeapon=(selectedWeapon+1)%3;props.forEach((p,i)=>p.visible=i===selectedWeapon);weaponBtn.textContent=weaponNames[selectedWeapon]+' · '+ammo[selectedWeapon]}
+ function reloadArcade(){if(reloadUntil>0)return;reloadUntil=performance.now()+850;setTimeout(()=>{ammo[selectedWeapon]=[12,8,20][selectedWeapon];reloadUntil=0;weaponBtn.textContent=weaponNames[selectedWeapon]+' · '+ammo[selectedWeapon]},850)}
+ function fireArcade(){
+  if(!foot||paused)return;
+  const now=performance.now();if(now<reloadUntil||now-lastShot<260)return;
+  if(ammo[selectedWeapon]<=0){reloadArcade();return}
+  lastShot=now;ammo[selectedWeapon]--;
+  const dir=new V(Math.sin(pa),0,Math.cos(pa)),color=new THREE.Color(weaponColors[selectedWeapon]);
+  const shot=mesh(new THREE.SphereGeometry(selectedWeapon===1?.24:.16,8,6),new THREE.MeshBasicMaterial({color,transparent:true,opacity:.95}),px+dir.x*.8,1.38,pz+dir.z*.8);
+  shots.push({o:shot,v:dir.multiplyScalar([34,22,48][selectedWeapon]),life:2.2});
+  weaponBtn.textContent=weaponNames[selectedWeapon]+' · '+ammo[selectedWeapon];
+ }
+ weaponBtn.onclick=()=>{if(foot)selectWeapon()};
+ fireBtn.onpointerdown=e=>{e.preventDefault();fireArcade()};
+ addEventListener('keydown',e=>{if(e.code==='KeyQ'&&foot)selectWeapon();if(e.code==='KeyT'&&foot)reloadArcade()});
+ function updateArcade(dt,t){
+  hud.style.display=foot&&!paused?'flex':'none';
+  props.forEach((p,i)=>p.visible=foot&&i===selectedWeapon);
+  for(const target of targets)if(target.active)target.g.position.y=2.2+(target.phase%2)*1.5+Math.sin(t*1.8+target.phase)*.22;
+  for(let i=shots.length-1;i>=0;i--){
+   const p=shots[i];p.life-=dt;p.o.position.addScaledVector(p.v,dt);
+   let hit=false;
+   for(const target of targets)if(target.active&&p.o.position.distanceTo(target.g.position)<1.05){
+    target.active=false;target.g.visible=false;hit=true;
+    setTimeout(()=>{target.active=true;target.g.visible=true},1800);break;
+   }
+   if(hit||p.life<=0||p.o.position.y<.2||p.o.position.length()>1600){
+    scene.remove(p.o);p.o.geometry.dispose();p.o.material.dispose();shots.splice(i,1);
+   }
+  }
+ }
+ const baseCamera=camera;
+ camera=dt=>{updatePedestrians(dt,time);updateArcade(dt,time);baseCamera(dt)};
+ // Only the designated practice targets react to the fictional energy shots.
+}
