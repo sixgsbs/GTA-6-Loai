@@ -1,7 +1,7 @@
 // Friends mode: PeerJS multiplayer with nametags, TP to friend, horn sync & room invites
 const friends = new Map();
 let peer, hosting = false, conns = [], room = location.hash.slice(1).toUpperCase().slice(0, 4);
-let myName = (localStorage.getItem('nylife_name') || 'Driver').slice(0, 14);
+let myName = (localStorage.getItem('sflife_name') || 'Driver').slice(0, 14);
 let netMsg = 'Host a room, or type a friend’s 4-letter code and join.', sent = 0;
 let hornAt = 0, lastHorn = 0;
 
@@ -126,10 +126,13 @@ function connect(host, code) {
   [...friends.keys()].forEach(drop);
   hosting = host; room = code;
   say('Connecting…');
-  const p = peer = host ? new Peer('nylife-' + code) : new Peer();
+  const cleanCode = String(code).toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4);
+  if (cleanCode.length !== 4) return say('Room codes must be 4 letters or numbers.');
+  room = cleanCode;
+  const p = peer = host ? new Peer('sflife-' + cleanCode) : new Peer();
   p.on('open', () => {
     if (host) return say('Room ' + code + ' is open! Share the code or invite link.');
-    wire(p.connect('nylife-' + code));
+    wire(p.connect('sflife-' + code));
     setTimeout(() => { if (p === peer && !conns.length) say('Could not reach that room. Check the code or Wi-Fi.'); }, 15000);
   });
   if (host) p.on('connection', wire);
@@ -155,7 +158,7 @@ show = p => {
   nameIn.style.cssText = 'width:9em;text-transform:none';
   nameIn.onchange = nameIn.oninput = () => {
     myName = nameIn.value.trim().slice(0, 14) || 'Driver';
-    localStorage.setItem('nylife_name', myName);
+    localStorage.setItem('sflife_name', myName);
   };
   $('pane').appendChild(nameIn);
   btn('pane', 'Host a room', () => connect(true, newCode()));
@@ -166,7 +169,7 @@ show = p => {
   if (hosting) {
     btn('pane', 'Send invite', () => {
       const u = location.href.split('#')[0] + '#' + room;
-      navigator.share ? navigator.share({ title: 'New York Life', text: 'Join my room ' + room, url: u }).catch(() => {}) : (navigator.clipboard ? navigator.clipboard.writeText(u).then(() => say('Copied invite link: ' + u)) : say(u));
+      navigator.share ? navigator.share({ title: 'San Francisco Life', text: 'Join my room ' + room, url: u }).catch(() => {}) : (navigator.clipboard ? navigator.clipboard.writeText(u).then(() => say('Copied invite link: ' + u)) : say(u));
     });
   }
   if (friends.size) {
