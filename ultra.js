@@ -1,6 +1,6 @@
-// Ultra: rainy neon New York, optimized wet reflections, crowds, top-left minimap, RPM gauge,
+// Ultra: GTA 6 golden-pink dusk & rainy neon SF, wet reflections, crowds, circular radar, RPM gauge,
 // realistic fabric Thobe+Shemagh skins, carbon/clearcoat supercar & jet material upgrades,
-// Roblox-style swipe look + character turn, and Image-Based Lighting (IBL)
+// Roblox-style swipe look + character turn, Image-Based Lighting (IBL), and dynamic FOV speed rush
 let wet = false, hiss;
 
 // Procedural carbon-fiber weave texture for supercar aero parts (splitters, wings, diffusers)
@@ -21,14 +21,12 @@ const carbonMat = new THREE.MeshPhysicalMaterial({
 // Subtle woven cotton drape texture for Thobe robes
 const robeTex = tex(128, 256, g => {
   g.fillStyle = '#ffffff'; g.fillRect(0, 0, 128, 256);
-  // Vertical fabric folds / light & shadow pleats
   for (let x = 0; x < 128; x++) {
     const f = Math.sin(x * 0.29) * 0.5 + Math.sin(x * 0.13) * 0.3;
     const v = Math.max(216, Math.min(255, Math.round(244 + f * 16)));
     g.fillStyle = `rgb(${v},${v},${v})`;
     g.fillRect(x, 0, 1, 256);
   }
-  // Fine horizontal cotton weave
   g.fillStyle = 'rgba(0,0,0,0.03)';
   for (let y = 0; y < 256; y += 4) g.fillRect(0, y, 128, 1);
 }, 1, 1);
@@ -42,12 +40,12 @@ const adTex = (t, a, b) => tex(256, 384, g => {
   g.fillStyle = '#fff'; g.font = '900 44px system-ui'; g.textAlign = 'center'; g.fillText(t, 128, 320);
 });
 const boards = [
-  ['BROADWAY', '#ff1f4b', '#3a0010'],
+  ['BAY AREA', '#ff1f4b', '#3a0010'],
   ['NEON', '#00e5ff', '#062a5c'],
   ['LIVE 24/7', '#ff2bd6', '#24004a'],
   ['DREAM', '#ffb300', '#7a1500'],
   ['METRO', '#35ff9a', '#00343a'],
-  ['TIMES SQ', '#e8efff', '#3556a8']
+  ['SF NIGHTS', '#e8efff', '#3556a8']
 ].map(([t, a, b]) => new THREE.MeshBasicMaterial({ map: adTex(t, a, b) }));
 
 {
@@ -146,7 +144,7 @@ const rain = new THREE.LineSegments(rainGeo, new THREE.ShaderMaterial({
 }));
 rain.frustumCulled = false; rain.visible = false; scene.add(rain);
 
-// Optimized wet street puddles reflecting Times Square neon
+// Optimized wet street puddles reflecting neon
 const wetRT = new THREE.WebGLRenderTarget(256, 256); wetRT.texture.encoding = THREE.sRGBEncoding;
 const sheet = mesh(new THREE.PlaneGeometry(160, 160), new THREE.ShaderMaterial({
   transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
@@ -177,8 +175,9 @@ setTime = t => {
   setTime0(t);
   if (t == 'Sunset') {
     const u = sky.material.uniforms;
-    u.hor.value.set('#ff8b38'); u.top.value.set('#1f4470');
-    scene.fog.color.set('#d98656');
+    u.hor.value.set('#ff7a48'); u.top.value.set('#222a5e'); u.sc.value.set('#ffd27d');
+    scene.fog.color.set('#c46858');
+    sun.color.copy(C('#ffb46a')); sun.intensity = 2.6; hemi.intensity = 0.72;
   }
   if (wet && t == 'Night') hemi.intensity = .82;
 };
@@ -229,7 +228,6 @@ Object.assign(LOOKS, {
   const ball = (r, a = Math.PI) => new THREE.SphereGeometry(r, 20, 14, 0, 6.29, 0, a);
   const ring = (r, t) => new THREE.TorusGeometry(r, t, 10, 32);
 
-  // Realistic flared Thobe robe with sculpted drape folds & collar
   const robeGeo = new THREE.LatheGeometry([
     [.365, .04], [.35, .18], [.31, .46], [.26, .82], [.24, 1.16], [.23, 1.39], [.13, 1.48]
   ].map(p => new THREE.Vector2(...p)), 32);
@@ -244,12 +242,10 @@ Object.assign(LOOKS, {
   robeGeo.computeVertexNormals();
   robe('Thobe', robeGeo, 0);
 
-  // Collar rim, placket strip, and 3 buttons
   add2('Thobe', ring(.095, .022), M('#f5f3ed', .8), 0, 1.485, .01).rotation.x = Math.PI / 2;
   add2('Thobe', box(.045, .36, .018), M('#eceae4', .85), 0, 1.29, .215);
   for (let b = 0; b < 3; b++) add2('Thobe', ball(.012), buttonMat, 0, 1.40 - b * .09, .228);
 
-  // Layered red-and-white shemagh (head dome, flowing back tail, folded shoulder drapes)
   add2('Thobe', ball(.184, 1.56), clothMat, 0, 1.755, -.01);
   add2('Thobe', box(.39, .68, .055), clothMat, 0, 1.43, -.175).rotation.x = .08;
   for (const s of [-1, 1]) {
@@ -264,7 +260,6 @@ Object.assign(LOOKS, {
   add2('Thobe', ball(.09), beard, 0, 1.64, .078);
   add2('Thobe', box(.072, .018, .025), beard, 0, 1.675, .135);
 
-  // Night Agent gear
   add2('Night Agent', box(.07, .78, .03), strap, 0, 1.2, .135).rotation.z = .62;
   add2('Night Agent', box(.36, .09, .29), ink, 0, 1.5, 0);
 }
@@ -274,7 +269,7 @@ applySkin = (fig, n) => {
   fig.children.forEach(o => { if (o.userData.skin) o.visible = n.startsWith(o.userData.skin); });
 };
 
-// Minimap moved to top-left with Times Square Car Meet marker
+// Minimap moved to top-left with SF Car Meet marker
 const mm = document.createElement('canvas');
 mm.width = mm.height = 128;
 mm.style.cssText = 'position:fixed;left:calc(12px + env(safe-area-inset-left,0px));top:calc(12px + env(safe-area-inset-top,0px));width:112px;height:112px;border-radius:14px;border:1.5px solid #ffffff3a;background:rgba(10,14,22,.78);pointer-events:none;z-index:2;box-shadow:0 4px 16px #0008';
@@ -326,7 +321,7 @@ function drawGauge(kmh, gear) {
   gg.fillText('km/h · ' + gear, 74, 120);
 }
 
-// Weather toggle button (Sunset Skyline <-> Rainy Neon Night)
+// Weather toggle button (Golden Dusk <-> Rainy Neon Night)
 const wxBtn = document.createElement('button');
 wxBtn.textContent = 'Rain';
 wxBtn.style.cssText = 'width:auto;padding:0 12px';
@@ -450,7 +445,7 @@ function buildIBL(mode) {
     } else {
       skyG.addColorStop(0, '#18365e');
       skyG.addColorStop(0.32, '#4a6280');
-      skyG.addColorStop(0.48, '#ff9242');
+      skyG.addColorStop(0.48, '#ff7a48');
       skyG.addColorStop(0.52, '#ffd089');
       skyG.addColorStop(0.56, '#3a2d24');
       skyG.addColorStop(1, '#121010');
@@ -461,12 +456,12 @@ function buildIBL(mode) {
     const sy = mode === 'Night' ? h0 * 0.22 : mode === 'Sunset' ? h0 * 0.44 : h0 * 0.24;
     const sg = g.createRadialGradient(sx, sy, 2, sx, sy, mode === 'Night' ? 42 : 76);
     sg.addColorStop(0, mode === 'Night' ? 'rgba(200,220,255,0.95)' : 'rgba(255,248,225,1)');
-    sg.addColorStop(0.35, mode === 'Sunset' ? 'rgba(255,155,60,0.55)' : mode === 'Night' ? 'rgba(90,140,255,0.22)' : 'rgba(255,240,200,0.45)');
+    sg.addColorStop(0.35, mode === 'Sunset' ? 'rgba(255,130,70,0.6)' : mode === 'Night' ? 'rgba(90,140,255,0.22)' : 'rgba(255,240,200,0.45)');
     sg.addColorStop(1, 'rgba(0,0,0,0)');
     g.fillStyle = sg; g.fillRect(0, 0, w, h0);
 
     if (mode !== 'Night') {
-      g.fillStyle = mode === 'Sunset' ? 'rgba(255,180,120,0.22)' : 'rgba(255,255,255,0.26)';
+      g.fillStyle = mode === 'Sunset' ? 'rgba(255,155,140,0.24)' : 'rgba(255,255,255,0.26)';
       for (let i = 0; i < 18; i++) {
         g.beginPath();
         g.ellipse((i * 37) % w, 24 + (i * 19) % 78, 36 + (i % 5) * 14, 7 + (i % 3) * 4, 0, 0, 7);
@@ -516,3 +511,25 @@ setTime = t => {
   if (typeof road !== 'undefined') road.envMapIntensity = wet ? 2.2 : 1.0;
 };
 setTime(cfg.time);
+
+// GTA 6 cinematic mood: film vignette, warm color grade, dynamic speed FOV rush, glowing circular radar
+{
+  const vig = document.createElement('div');
+  vig.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:1;background:radial-gradient(circle at center,transparent 56%,rgba(8,6,18,0.44) 100%)';
+  document.body.insertBefore(vig, $('menu'));
+  mm.style.borderRadius = '50%';
+  mm.style.border = '2px solid rgba(255,150,110,0.65)';
+  mm.style.boxShadow = '0 0 18px rgba(255,95,140,0.28), 0 4px 16px #000a';
+}
+const cameraGTA0 = camera;
+camera = dt => {
+  cameraGTA0(dt);
+  if (paused) return;
+  const spd = Math.hypot(vx, vz);
+  const targetFov = flying ? (K.N ? 86 : 70) : foot ? 62 : Math.min(84, 65 + spd * 0.14 + (K.N ? 7 : 0));
+  if (cfg.cam === 0 && Math.abs(cam.fov - targetFov) > 0.25) {
+    cam.fov += (targetFov - cam.fov) * Math.min(1, dt * 6);
+    cam.updateProjectionMatrix();
+  }
+  if (typeof head !== 'undefined' && cfg.time !== 'Day') head.emissiveIntensity = wet ? 3.2 : 2.2;
+};
