@@ -280,7 +280,7 @@ applySkin = (fig, n) => {
   fig.children.forEach(o => { if (o.userData.skin) o.visible = n.startsWith(o.userData.skin); });
 };
 
-// Minimap moved to top-left with Times Square Car Meet marker
+// San Francisco minimap with a Golden Gate Bridge route marker
 const mm = document.createElement('canvas');
 mm.width = mm.height = 128;
 mm.style.cssText = 'position:fixed;left:calc(12px + env(safe-area-inset-left,0px));top:calc(12px + env(safe-area-inset-top,0px));width:112px;height:112px;border-radius:14px;border:1.5px solid #ffffff3a;background:rgba(10,14,22,.78);pointer-events:none;z-index:2;box-shadow:0 4px 16px #0008';
@@ -298,7 +298,7 @@ function drawMap() {
     mg.fillRect(i * 120 - w / 2, -489, w, 978);
     mg.fillRect(-489, i * 120 - w / 2, 978, w);
   }
-  mg.fillStyle = '#ffc83d';
+  // Golden Gate Bridge deck and suspension towers, shown when the player is nearby.\n  mg.fillStyle = '#c65b47'; mg.fillRect(-5, -815, 10, 320);\n  mg.fillStyle = '#f4c36a'; mg.fillRect(-10, -730, 20, 4); mg.fillRect(-10, -585, 20, 4);\n  mg.fillStyle = '#ffc83d';
   mg.beginPath(); mg.arc(0, -28, 16, 0, 7); mg.fill();
   mg.fillStyle = '#4dff88';
   friends.forEach(f => { mg.beginPath(); mg.arc(f.g.position.x, f.g.position.z, 15, 0, 7); mg.fill(); });
