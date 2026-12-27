@@ -1,6 +1,6 @@
 # San Francisco Life
 
-A browser-based 3D driving and hangout game set in San Francisco.
+A browser-based 3D driving and hangout game set in San Francisco. The city scene includes the Golden Gate Bridge, Alcatraz, Coit Tower and San Francisco-style downtown landmarks.
 
 ## Play
 Open the GitHub Pages site: https://sixgsbs.github.io/GTA-6-Loai/
@@ -20,4 +20,6 @@ For the best view, rotate your phone to landscape and allow the 3D libraries to 
 - Use the menu for Garage, Skins, Friends, Graphics, Settings and Camera options.
 
 ## Notes
-Multiplayer uses PeerJS peer-to-peer connections and requires an internet connection. The game remains playable in single-player if multiplayer cannot connect.
+Multiplayer uses PeerJS peer-to-peer connections and requires an internet connection. Both players need the same room code and the host must keep the game open. Browser privacy settings, school/work networks or blocked peer connections can prevent joining. The game remains playable in single-player if multiplayer cannot connect.
+
+The game loads Three.js and PeerJS from public CDNs, so the first visit requires an internet connection. The service worker caches the game shell for faster repeat visits, but it does not make the external 3D engine available offline.
