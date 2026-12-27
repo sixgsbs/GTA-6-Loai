@@ -288,7 +288,7 @@ function updateCollapse(dt){
  for(const b of buildingList){
   if(!b.falling||b.broken)continue;
   b.fall=Math.min(1.42,b.fall+dt*1.25);
-  const q=new THREE.Quaternion().setFromAxisAngle(new V(-b.dir.z,0,b.dir.x),b.fall);
+  const q=new THREE.Quaternion().setFromAxisAngle(new V(b.dir.z,0,-b.dir.x),b.fall);
   const center=new V(0,b.h/2,0).applyQuaternion(q).add(new V(b.x,0,b.z));
   const o=new THREE.Object3D();o.position.copy(center);o.quaternion.copy(q);o.scale.set(b.w,b.h,b.d);o.updateMatrix();
   b.mesh.setMatrixAt(b.index,o.matrix);b.mesh.instanceMatrix.needsUpdate=true;
