@@ -1,4 +1,4 @@
-// Ultra: rainy neon New York, optimized wet reflections, crowds, top-left minimap, RPM gauge, detailed Thobe+Shemagh skins, Roblox-style free-look camera
+// Ultra: rainy neon New York, optimized wet reflections, crowds, top-left minimap, RPM gauge, detailed Thobe+Shemagh skins, Roblox-style swipe look + character turn
 let wet = false, hiss;
 const adTex = (t, a, b) => tex(256, 384, g => {
   const q = g.createLinearGradient(0, 0, 256, 384);
@@ -272,7 +272,7 @@ camera = dt => {
 
 setTime(cfg.time); show(page);
 
-// Roblox-style free look camera: swipe/drag anywhere on the canvas to orbit 360°
+// Roblox-style swipe look + character turn (left/right/up/down)
 let orbYaw = 0, orbPitch = 0.28, orbDist = 1, orbId = null, orbX = 0, orbY = 0, orbMoved = 0, orbActive = false;
 ren.domElement.style.touchAction = 'none';
 ren.domElement.addEventListener('pointerdown', e => {
@@ -284,8 +284,17 @@ ren.domElement.addEventListener('pointermove', e => {
   if (e.pointerId !== orbId) return;
   const dx = e.clientX - orbX, dy = e.clientY - orbY;
   orbX = e.clientX; orbY = e.clientY;
-  orbYaw -= dx * 0.0065 * (cfg.csen || 1);
-  orbPitch = Math.max(0.06, Math.min(1.22, orbPitch + dy * 0.005 * (cfg.csen || 1)));
+  const sens = cfg.csen || 1;
+  if (foot && !flying && !riding) {
+    // On foot: dragging left/right turns BOTH the camera and the player model
+    pa -= dx * 0.0075 * sens;
+    orbYaw = 0;
+  } else {
+    // In car or jet: dragging left/right orbits the camera 360° around your ride
+    orbYaw -= dx * 0.0065 * sens;
+  }
+  // Up/down tilts the camera pitch smoothly
+  orbPitch = Math.max(0.06, Math.min(1.22, orbPitch + dy * 0.0055 * sens));
   orbMoved = time; orbActive = true;
 });
 const endOrb = e => { if (e.pointerId === orbId) orbId = null; };
@@ -303,7 +312,6 @@ camera = dt => {
   camera7(dt);
   if (paused || (!foot && !flying && cfg.cam !== 0) || (typeof dead !== 'undefined' && dead > 0 && flying)) return;
   if (!orbActive) return;
-  // Gently re-center behind the car only while driving fast and not dragging
   const moving = !foot && !flying && !riding && Math.hypot(vx, vz) > 12;
   if (orbId === null && moving && time - orbMoved > 2.2) {
     orbYaw *= Math.exp(-0.6 * dt);
