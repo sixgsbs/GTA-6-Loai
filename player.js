@@ -22,7 +22,7 @@ function act(){if(paused)return;
  vx=vz=steer=0;man.visible=foot;
  const q=k=>document.querySelector(`[data-k=${k}]`);q('G').textContent=foot?'Walk':'Gas';q('B').textContent=foot?'Back':'Brake';q('H').textContent=foot?'Run':'Drift';q('V').style.visibility=foot?'hidden':''}
 function walk(dt){pa+=((K.L?1:0)-(K.R?1:0))*2.8*dt;const v=((K.G?1:0)-(K.B?1:0))*(K.H?6:2.4);px+=Math.sin(pa)*v*dt;pz+=Math.cos(pa)*v*dt;
- for(const[x,z,w,d]of solid){const dx=px-x,dz=pz-z,ox=w+.4-Math.abs(dx),oz=d+.4-Math.abs(dz);if(ox>0&&oz>0){if(ox<oz)px+=Math.sign(dx)*ox;else pz+=Math.sign(dz)*oz}}
+ for(const s of solid){if(destroyedSolids.has(s))continue;const[x,z,w,d]=s,dx=px-x,dz=pz-z,ox=w+.4-Math.abs(dx),oz=d+.4-Math.abs(dz);if(ox>0&&oz>0){if(ox<oz)px+=Math.sign(dx)*ox;else pz+=Math.sign(dz)*oz}}
  px=Math.max(-488,Math.min(488,px));pz=Math.max(-550,Math.min(488,pz));
  stride+=Math.abs(v)*dt*3.2;const s=v?Math.sin(stride)*.7:0;limbs.forEach((l,i)=>l.rotation.x=i==0||i==3?s:-s);man.position.set(px,0,pz);man.rotation.y=pa}
 const use=document.createElement('button');use.style.cssText='width:auto;padding:0 14px';$('t').prepend(use);use.onclick=act;
